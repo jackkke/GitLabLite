@@ -1,4 +1,33 @@
-import { createApp } from "vue";
+import { createApp, h } from "vue";
+import {
+  NDialogProvider,
+  NMessageProvider,
+  NNotificationProvider,
+} from "naive-ui";
 import App from "./App.vue";
 
-createApp(App).mount("#app");
+const app = createApp({
+  render() {
+    return h(
+      NDialogProvider,
+      null,
+      {
+        default: () =>
+          h(
+            NMessageProvider,
+            null,
+            {
+              default: () =>
+                h(
+                  NNotificationProvider,
+                  null,
+                  { default: () => h(App) }
+                ),
+            }
+          ),
+      }
+    );
+  },
+});
+
+app.mount("#app");

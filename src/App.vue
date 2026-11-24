@@ -1,160 +1,236 @@
 <script setup>
 import { ref } from "vue";
-import { invoke } from "@tauri-apps/api/core";
+import {
+  NLayout,
+  NLayoutHeader,
+  NLayoutContent,
+  NLayoutFooter,
+  NLayoutSider,
+  NSpace,
+  NInput,
+  NButton,
+  NCheckbox,
+  NTag,
+  NSpin,
+  NCard,
+  useMessage,
+} from "naive-ui";
 
-const greetMsg = ref("");
-const name = ref("");
+const message = useMessage();
 
-async function greet() {
-  // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-  greetMsg.value = await invoke("greet", { name: name.value });
+// Connection state
+const gitlabUrl = ref("");
+const gitlabToken = ref("");
+const rememberConfig = ref(false);
+const showToken = ref(false);
+const isConnecting = ref(false);
+
+// Status bar
+const statusText = ref("就绪 - 请输入 GitLab URL 和 Token");
+
+function onConnect() {
+  if (!gitlabUrl.value.trim() || !gitlabToken.value.trim()) {
+    message.warning("请输入 GitLab URL 和 Token");
+    return;
+  }
+  isConnecting.value = true;
+  statusText.value = "正在连接...";
+  // Will be wired to Tauri command later
+  setTimeout(() => {
+    isConnecting.value = false;
+    statusText.value = "连接成功 — 正在加载 Group 层级...";
+  }, 1000);
+}
+
+function onRefresh() {
+  statusText.value = "正在刷新...";
+  // Will be wired to Tauri command later
+  setTimeout(() => {
+    statusText.value = "刷新完成";
+  }, 500);
 }
 </script>
 
 <template>
-  <main class="container">
-    <h1>Welcome to Tauri + Vue</h1>
+  <n-layout class="app-layout">
+    <!-- Header: Connection Bar -->
+    <n-layout-header bordered>
+      <div class="header-content">
+        <n-space align="center" :wrap="false">
+          <span class="header-label">URL:</span>
+          <n-input
+            v-model:value="gitlabUrl"
+            placeholder="https://gitlab.example.com"
+            :style="{ width: '280px' }"
+            size="small"
+          />
+          <span class="header-label">Token:</span>
+          <n-input
+            v-model:value="gitlabToken"
+            :type="showToken ? 'text' : 'password'"
+            placeholder="Personal Access Token"
+            :style="{ width: '200px' }"
+            size="small"
+          />
+          <n-checkbox v-model:checked="showToken" size="small">
+            {{ showToken ? "🙈" : "👁" }}
+          </n-checkbox>
+          <n-checkbox v-model:checked="rememberConfig" size="small">
+            记住配置
+          </n-checkbox>
+          <n-button
+            type="primary"
+            size="small"
+            :loading="isConnecting"
+            @click="onConnect"
+          >
+            连接
+          </n-button>
+          <n-button size="small" @click="onRefresh">
+            刷新
+          </n-button>
+        </n-space>
+      </div>
+    </n-layout-header>
 
-    <div class="row">
-      <a href="https://vite.dev" target="_blank">
-        <img src="/vite.svg" class="logo vite" alt="Vite logo" />
-      </a>
-      <a href="https://tauri.app" target="_blank">
-        <img src="/tauri.svg" class="logo tauri" alt="Tauri logo" />
-      </a>
-      <a href="https://vuejs.org/" target="_blank">
-        <img src="./assets/vue.svg" class="logo vue" alt="Vue logo" />
-      </a>
-    </div>
-    <p>Click on the Tauri, Vite, and Vue logos to learn more.</p>
+    <!-- Body: Tree + Detail -->
+    <n-layout has-sider position="absolute" class="body-layout">
+      <!-- Left: Tree Panel -->
+      <n-layout-sider
+        bordered
+        :width="320"
+        :min-width="200"
+        :resizable="true"
+        content-class="sider-content"
+      >
+        <div class="panel-header">
+          <n-input
+            placeholder="搜索 Group / Project..."
+            size="small"
+            clearable
+          />
+        </div>
+        <div class="tree-container">
+          <n-spin :show="false">
+            <div class="tree-placeholder">
+              <n-tag type="info" size="small">连接后显示 Group 层级</n-tag>
+            </div>
+          </n-spin>
+        </div>
+      </n-layout-sider>
 
-    <form class="row" @submit.prevent="greet">
-      <input id="greet-input" v-model="name" placeholder="Enter a name..." />
-      <button type="submit">Greet</button>
-    </form>
-    <p>{{ greetMsg }}</p>
-  </main>
+      <!-- Right: Detail + Commits -->
+      <n-layout-content content-class="content-area">
+        <div class="detail-section">
+          <!-- Group Detail -->
+          <n-card title="Group 详情" size="small" class="detail-card">
+            <div class="empty-hint">选择 Group 查看详情</div>
+          </n-card>
+
+          <!-- Project Detail -->
+          <n-card title="Project 详情" size="small" class="detail-card">
+            <div class="empty-hint">选择 Project 查看详情</div>
+          </n-card>
+
+          <!-- Commits -->
+          <n-card title="最近提交" size="small" class="detail-card commits-card">
+            <div class="empty-hint">选择 Project 查看提交记录</div>
+          </n-card>
+        </div>
+      </n-layout-content>
+    </n-layout>
+
+    <!-- Footer: Status Bar -->
+    <n-layout-footer bordered>
+      <div class="footer-content">
+        <n-tag size="small" :bordered="false">
+          {{ statusText }}
+        </n-tag>
+      </div>
+    </n-layout-footer>
+  </n-layout>
 </template>
 
-<style scoped>
-.logo.vite:hover {
-  filter: drop-shadow(0 0 2em #747bff);
-}
-
-.logo.vue:hover {
-  filter: drop-shadow(0 0 2em #249b73);
-}
-
-</style>
 <style>
-:root {
-  font-family: Inter, Avenir, Helvetica, Arial, sans-serif;
-  font-size: 16px;
-  line-height: 24px;
-  font-weight: 400;
-
-  color: #0f0f0f;
-  background-color: #f6f6f6;
-
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  -webkit-text-size-adjust: 100%;
+html, body, #app {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
 }
 
-.container {
-  margin: 0;
-  padding-top: 10vh;
+.app-layout {
+  height: 100vh;
+}
+
+.header-content {
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+}
+
+.header-label {
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--n-text-color);
+}
+
+.body-layout {
+  flex: 1;
+}
+
+.sider-content {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  text-align: center;
+  height: 100%;
 }
 
-.logo {
-  height: 6em;
-  padding: 1.5em;
-  will-change: filter;
-  transition: 0.75s;
+.panel-header {
+  padding: 8px;
 }
 
-.logo.tauri:hover {
-  filter: drop-shadow(0 0 2em #24c8db);
+.tree-container {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
 }
 
-.row {
+.tree-placeholder {
   display: flex;
   justify-content: center;
+  padding: 40px 0;
 }
 
-a {
-  font-weight: 500;
-  color: #646cff;
-  text-decoration: inherit;
+.content-area {
+  padding: 12px;
+  overflow-y: auto;
 }
 
-a:hover {
-  color: #535bf2;
+.detail-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-h1 {
+.detail-card {
+  flex-shrink: 0;
+}
+
+.commits-card {
+  flex: 1;
+}
+
+.empty-hint {
+  color: var(--n-text-color-disabled, #999);
+  font-size: 13px;
   text-align: center;
+  padding: 16px 0;
 }
 
-input,
-button {
-  border-radius: 8px;
-  border: 1px solid transparent;
-  padding: 0.6em 1.2em;
-  font-size: 1em;
-  font-weight: 500;
-  font-family: inherit;
-  color: #0f0f0f;
-  background-color: #ffffff;
-  transition: border-color 0.25s;
-  box-shadow: 0 2px 2px rgba(0, 0, 0, 0.2);
+.footer-content {
+  padding: 4px 12px;
+  display: flex;
+  align-items: center;
 }
-
-button {
-  cursor: pointer;
-}
-
-button:hover {
-  border-color: #396cd8;
-}
-button:active {
-  border-color: #396cd8;
-  background-color: #e8e8e8;
-}
-
-input,
-button {
-  outline: none;
-}
-
-#greet-input {
-  margin-right: 5px;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    color: #f6f6f6;
-    background-color: #2f2f2f;
-  }
-
-  a:hover {
-    color: #24c8db;
-  }
-
-  input,
-  button {
-    color: #ffffff;
-    background-color: #0f0f0f98;
-  }
-  button:active {
-    background-color: #0f0f0f69;
-  }
-}
-
 </style>
