@@ -87,11 +87,12 @@ impl GitLabClient {
             group_map.insert(g.id, node);
         }
 
-        // Sort groups by path depth so parents are always processed before children.
-        // A parent has fewer '/' in full_path than its children, so depth-sorting
-        // guarantees `group_map.get_mut(&parent_id)` never misses.
+        // Sort groups by path depth DESCENDING (deepest first).
+        // Children must be processed before their parents because
+        // group_map.remove() takes the node out of the map — when the
+        // child looks up its parent, the parent must still be present.
         let mut sorted: Vec<&GitLabGroup> = groups.iter().collect();
-        sorted.sort_by_key(|g| g.full_path.matches('/').count());
+        sorted.sort_by_key(|g| std::cmp::Reverse(g.full_path.matches('/').count()));
 
         for g in sorted {
             let node = group_map.remove(&g.id).unwrap();
