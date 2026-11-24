@@ -1,4 +1,4 @@
-import { reactive, ref, computed, readonly } from "vue";
+import { reactive, ref, readonly } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 
 /**
@@ -173,7 +173,8 @@ async function refresh() {
   await connect();
 }
 
-/** Load projects for a Group (called by NTree on-load). */
+/** Load projects for a Group (called by NTree on-load).
+ *  Also auto-loads leaf subgroups (groups with no subgroups of their own). */
 async function loadProjects(node) {
   if (node.childrenLoaded || node.nodeType !== "group") return;
 
@@ -187,8 +188,8 @@ async function loadProjects(node) {
       groupId: extractId(node.key),
     });
 
-    // Build child tree options
-    const children = projects.map((p) => ({
+    // Build project child nodes
+    const projectNodes = projects.map((p) => ({
       key: `project-${p.id}`,
       label: p.name,
       nodeType: "project",
@@ -198,9 +199,32 @@ async function loadProjects(node) {
       rawData: p,
     }));
 
-    // Update the node in place
-    node.children = children;
+    // Save existing subgroups before replacing children.
+    // Leaf subgroup = a group whose children array has no group-typed nodes.
+    const existingSubgroups = (node.children || []).filter(
+      (c) => c.nodeType === "group"
+    );
+    const leafSubgroups = existingSubgroups.filter(
+      (sg) =>
+        !sg.children ||
+        !sg.children.some((c) => c.nodeType === "group")
+    );
+
+    // Preserve subgroups, append projects after them
+    node.children = [...existingSubgroups, ...projectNodes];
     node.childrenLoaded = true;
+
+    // Auto-load leaf subgroups (cascading — a leaf's own leaf subgroups
+    // are loaded recursively inside loadProjects itself).
+    if (leafSubgroups.length > 0) {
+      statusText.value =
+        `${node.label}: 加载完成，继续加载 ${leafSubgroups.length} 个叶子 Group...`;
+      for (const leaf of leafSubgroups) {
+        if (!leaf.childrenLoaded) {
+          await loadProjects(leaf);
+        }
+      }
+    }
 
     // Update stats
     const stats = countNodes(treeData.value);
