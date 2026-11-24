@@ -87,7 +87,13 @@ impl GitLabClient {
             group_map.insert(g.id, node);
         }
 
-        for g in groups {
+        // Sort groups by path depth so parents are always processed before children.
+        // A parent has fewer '/' in full_path than its children, so depth-sorting
+        // guarantees `group_map.get_mut(&parent_id)` never misses.
+        let mut sorted: Vec<&GitLabGroup> = groups.iter().collect();
+        sorted.sort_by_key(|g| g.full_path.matches('/').count());
+
+        for g in sorted {
             let node = group_map.remove(&g.id).unwrap();
             if let Some(parent_id) = g.parent_id {
                 if let Some(parent) = group_map.get_mut(&parent_id) {

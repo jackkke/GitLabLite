@@ -76,4 +76,8 @@ async function handleRefresh() {
   font-weight: 500;
   white-space: nowrap;
 }
+
+:deep(.n-checkbox__label) {
+  white-space: nowrap;
+}
 </style>

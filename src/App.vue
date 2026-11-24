@@ -64,6 +64,7 @@ body,
 .app-header {
   flex-shrink: 0;
   padding: 8px 12px;
+  overflow-x: auto;
 }
 
 .app-body {
