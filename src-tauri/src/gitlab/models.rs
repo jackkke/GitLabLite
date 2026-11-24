@@ -86,6 +86,7 @@ pub struct TreeNode {
     pub raw_data: serde_json::Value,
 }
 
+#[allow(dead_code)]
 impl TreeNode {
     /// Create a Group node (not a leaf — can expand to load Projects)
     pub fn group(id: u64, name: &str, full_path: &str, raw_data: serde_json::Value) -> Self {

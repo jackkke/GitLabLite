@@ -97,14 +97,6 @@ impl ConfigManager {
         }
         Ok(())
     }
-
-    /// Return the config directory path (for cache files, etc.).
-    pub fn config_dir(&self) -> PathBuf {
-        self.config_path
-            .parent()
-            .unwrap_or_else(|| std::path::Path::new("."))
-            .to_path_buf()
-    }
 }
 
 #[cfg(test)]

@@ -192,23 +192,4 @@ impl GitLabClient {
 
         Ok(all)
     }
-
-    /// Count groups and projects in the tree recursively.
-    pub fn count_stats(root: &TreeNode) -> (usize, usize) {
-        let mut groups = 0;
-        let mut projects = 0;
-        Self::count_recursive(root, &mut groups, &mut projects);
-        (groups, projects)
-    }
-
-    fn count_recursive(node: &TreeNode, groups: &mut usize, projects: &mut usize) {
-        match node.node_type.as_str() {
-            "group" => *groups += 1,
-            "project" => *projects += 1,
-            _ => {}
-        }
-        for child in &node.children {
-            Self::count_recursive(child, groups, projects);
-        }
-    }
 }
