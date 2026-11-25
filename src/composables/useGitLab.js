@@ -253,25 +253,20 @@ async function refresh() {
 
 /** Load projects for a Group (called by NTree on-load).
  *  Only loads the current group's direct projects — no cascading. */
-async function loadProjects(node) {
+
+/** Core loading logic without UI state management. */
+async function loadProjectsCore(node) {
   const gid = extractId(node.key);
 
-  // Guard: already loaded, not a group, or already loading
   if (node.childrenLoaded || node.nodeType !== "group" || loadingGroupIds.has(gid)) {
-    return;
+    return null;
   }
 
   loadingGroupIds.add(gid);
 
-  isLoadingProjects.value = true;
-  statusText.value = `正在加载 ${node.label} 下的 Project...`;
-
   try {
-    const projects = await invoke("fetch_group_projects", {
-      groupId: gid,
-    });
+    const projects = await invoke("fetch_group_projects", { groupId: gid });
 
-    // Build project child nodes
     const projectNodes = projects.map((p) => ({
       key: `project-${p.id}`,
       label: p.name,
@@ -283,7 +278,6 @@ async function loadProjects(node) {
       rawData: p,
     }));
 
-    // Preserve existing subgroups, append projects after them
     const existingSubgroups = (node.children || []).filter(
       (c) => c.nodeType === "group"
     );
@@ -304,22 +298,88 @@ async function loadProjects(node) {
       // Cache update is non-critical
     }
 
-    // Update stats
+    return projects;
+  } catch (error) {
+    node.childrenLoaded = true;
+    throw error;
+  } finally {
+    loadingGroupIds.delete(gid);
+  }
+}
+
+async function loadProjects(node) {
+  const gid = extractId(node.key);
+  if (node.childrenLoaded || node.nodeType !== "group" || loadingGroupIds.has(gid)) return;
+
+  isLoadingProjects.value = true;
+  statusText.value = `正在加载 ${node.label} 下的 Project...`;
+
+  try {
+    await loadProjectsCore(node);
     const stats = countNodes(treeData.value);
     groupCount.value = stats.groups;
     projectCount.value = stats.projects;
-
     const now = new Date().toLocaleTimeString("zh-CN", { hour12: false });
     statusText.value = `✅ ${stats.groups} 个 Group, ${stats.projects} 个 Project | ${now}`;
   } catch (error) {
     statusText.value = `❌ 加载失败: ${error}`;
-    // Mark as loaded even on failure to prevent infinite retry loop.
-    // User can click Refresh to retry failed loads.
-    node.childrenLoaded = true;
   } finally {
-    loadingGroupIds.delete(gid);
     isLoadingProjects.value = false;
   }
+}
+
+/** Collect all leaf group nodes under a node (groups with no subgroup children). */
+function collectLeafGroups(node) {
+  const leaves = [];
+  function walk(n) {
+    if (n.nodeType !== "group") return;
+    const subgroups = (n.children || []).filter((c) => c.nodeType === "group");
+    if (subgroups.length === 0) {
+      leaves.push(n);
+    } else {
+      for (const child of subgroups) {
+        walk(child);
+      }
+    }
+  }
+  walk(node);
+  return leaves;
+}
+
+/** Recursively load projects for all leaf groups under a node, in parallel. */
+async function loadAllLeafProjects(rootNode) {
+  const leaves = collectLeafGroups(rootNode);
+  const toLoad = leaves.filter(
+    (n) => !n.childrenLoaded && !loadingGroupIds.has(extractId(n.key))
+  );
+
+  if (toLoad.length === 0) {
+    statusText.value = "所有子 Group 的 Project 已加载";
+    return;
+  }
+
+  isLoadingProjects.value = true;
+  statusText.value = `正在并行加载 ${toLoad.length} 个 Group 的 Project...`;
+
+  let ok = 0;
+  let fail = 0;
+  const results = await Promise.allSettled(
+    toLoad.map((n) => loadProjectsCore(n))
+  );
+  for (const r of results) {
+    if (r.status === "fulfilled") ok++;
+    else fail++;
+  }
+
+  const stats = countNodes(treeData.value);
+  groupCount.value = stats.groups;
+  projectCount.value = stats.projects;
+  const now = new Date().toLocaleTimeString("zh-CN", { hour12: false });
+  const msg = fail > 0
+    ? `✅ ${ok} 个成功, ❌ ${fail} 个失败 | ${stats.groups} 个 Group, ${stats.projects} 个 Project | ${now}`
+    : `✅ ${ok} 个 Group 全部加载完成 | ${stats.groups} 个 Group, ${stats.projects} 个 Project | ${now}`;
+  statusText.value = msg;
+  isLoadingProjects.value = false;
 }
 
 /** Handle node selection in tree. */
@@ -399,6 +459,7 @@ export function useGitLab() {
     connect,
     refresh,
     loadProjects,
+    loadAllLeafProjects,
     selectNode,
     loadCommits,
     loadSavedConfig,

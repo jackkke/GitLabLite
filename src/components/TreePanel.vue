@@ -1,6 +1,11 @@
 <script setup>
 import { ref, inject, watch, computed, h } from "vue";
-import { NTree, NInput, NSpin, NSpace } from "naive-ui";
+import { NTree, NInput, NSpin, NSpace, NIcon, NDropdown } from "naive-ui";
+import {
+  Folder,
+  FolderOpenOutline,
+  FileTrayFullOutline,
+} from "@vicons/ionicons5";
 
 const gitlab = inject("gitlab");
 
@@ -14,7 +19,7 @@ async function handleLoad(node) {
 }
 
 // ── Node selection ─────────────────────────────────────────────
-function handleSelect(keys, options) {
+function handleSelect(_keys, options) {
   if (options && options.length > 0 && options[0]) {
     gitlab.selectNode(options[0]);
   } else {
@@ -22,31 +27,82 @@ function handleSelect(keys, options) {
   }
 }
 
-// ── Double-click toggle expand/collapse ────────────────────────
+// ── Recursive key collection ───────────────────────────────────
+function collectDescendantKeys(node) {
+  const keys = [];
+  function walk(n) {
+    if (n.children) {
+      for (const child of n.children) {
+        keys.push(child.key);
+        walk(child);
+      }
+    }
+  }
+  walk(node);
+  return keys;
+}
+
+// ── Double-click toggle expand/collapse (recursive collapse) ───
 function handleDblclick(node) {
   const key = node.key;
   const idx = expandedKeys.value.indexOf(key);
   if (idx >= 0) {
-    expandedKeys.value.splice(idx, 1);
+    // Collapse: remove this key and all descendants
+    const removeSet = new Set([key, ...collectDescendantKeys(node)]);
+    expandedKeys.value = expandedKeys.value.filter((k) => !removeSet.has(k));
   } else {
     expandedKeys.value.push(key);
   }
 }
 
-// ── Node rendering: icons + zebra striping ─────────────────────
+// ── Context menu ───────────────────────────────────────────────
+const contextMenuNode = ref(null);
+const contextMenuX = ref(0);
+const contextMenuY = ref(0);
+const showContextMenu = ref(false);
+
+const contextMenuOptions = computed(() => [
+  {
+    label: "递归加载所有子 Group 的 Project",
+    key: "load-all",
+    disabled: !contextMenuNode.value || contextMenuNode.value.nodeType !== "group",
+  },
+]);
+
+async function handleContextMenuSelect(key) {
+  showContextMenu.value = false;
+  if (key === "load-all" && contextMenuNode.value) {
+    await gitlab.loadAllLeafProjects(contextMenuNode.value);
+  }
+}
+
+// ── Node rendering: icons ──────────────────────────────────────
 function nodeProps(info) {
-  const depth = info.option.depth || 0;
   return {
-    style: depth % 2 === 1
-      ? "border-radius:3px;background-color:rgba(128,128,128,0.06)"
-      : "",
     ondblclick: () => handleDblclick(info.option),
+    oncontextmenu: (e) => {
+      e.preventDefault();
+      contextMenuNode.value = info.option;
+      contextMenuX.value = e.clientX;
+      contextMenuY.value = e.clientY;
+      showContextMenu.value = true;
+    },
   };
 }
 
 function renderPrefix(info) {
-  const icon = info.option.nodeType === "project" ? "📄" : "📁";
-  return h("span", { style: "margin-right:4px;font-size:13px" }, icon);
+  const { option } = info;
+  const isExpanded = expandedKeys.value.includes(option.key);
+
+  if (option.nodeType === "project") {
+    return h(NIcon, { size: 16, style: "margin-right:4px" }, { default: () => h(FileTrayFullOutline) });
+  }
+
+  if (isExpanded) {
+    return h(NIcon, { size: 16, style: "margin-right:4px;color:var(--n-color-target)" }, { default: () => h(FolderOpenOutline) });
+  }
+
+  return h(NIcon, { size: 16, style: "margin-right:4px" }, { default: () => h(Folder) });
 }
 
 // ── Search / filter ────────────────────────────────────────────
@@ -115,5 +171,16 @@ watch(searchValue, (val) => {
         children-field="children"
       />
     </n-spin>
+
+    <!-- Context menu -->
+    <n-dropdown
+      trigger="manual"
+      :show="showContextMenu"
+      :options="contextMenuOptions"
+      :x="contextMenuX"
+      :y="contextMenuY"
+      @select="handleContextMenuSelect"
+      @clickoutside="showContextMenu = false"
+    />
   </n-space>
 </template>
