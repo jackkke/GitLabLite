@@ -123,6 +123,7 @@ async function connect() {
   try {
     // First try cache
     let rootNode = null;
+    let hasCache = false;
     try {
       statusText.value = "正在检查缓存...";
       const cached = await invoke("load_cache", { url: url.value.trim() });
@@ -131,12 +132,29 @@ async function connect() {
       if (cached.loaded_projects) {
         Object.assign(loadedProjects, cached.loaded_projects);
       }
+      hasCache = true;
       statusText.value = "正在从缓存恢复...";
     } catch {
       // No cache, fetch from API
     }
 
-    if (!rootNode) {
+    if (rootNode) {
+      // Cache hit: authenticate to populate managed state for subsequent API calls
+      statusText.value = "正在验证 Token...";
+      try {
+        await invoke("init_client", {
+          url: url.value.trim(),
+          token: token.value.trim(),
+        });
+      } catch (authErr) {
+        // Token invalid or network error — still show cached tree but warn
+        console.warn("[tes] connect: init_client failed, using cached tree only:", authErr);
+        statusText.value = `⚠️ 使用缓存数据 | Token 验证失败: ${authErr}`;
+        isConnecting.value = false;
+        // Still proceed to show cached tree
+      }
+    } else {
+      // No cache: full connect (authenticate + fetch groups + store client)
       statusText.value = "正在加载 Group 层级...";
       rootNode = await invoke("connect_gitlab", {
         url: url.value.trim(),

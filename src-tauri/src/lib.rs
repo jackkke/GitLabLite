@@ -3,7 +3,7 @@ mod commands;
 mod persistence;
 
 use std::sync::Mutex;
-use commands::connect::connect_gitlab;
+use commands::connect::{connect_gitlab, init_client};
 use commands::groups::fetch_group_projects;
 use commands::commits::fetch_commits;
 use commands::config_cmds::{
@@ -24,6 +24,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             greet,
             connect_gitlab,
+            init_client,
             fetch_group_projects,
             fetch_commits,
             load_config,

@@ -3,6 +3,28 @@ use crate::gitlab::models::TreeNode;
 use std::sync::Mutex;
 use tauri::State;
 
+/// Authenticate with GitLab and store the client in managed state.
+///
+/// Does NOT fetch groups — use this when the tree is already loaded from cache
+/// but the managed state needs a valid client for subsequent API calls
+/// (e.g. fetch_group_projects, fetch_commits).
+#[tauri::command]
+pub async fn init_client(
+    url: String,
+    token: String,
+    state: State<'_, Mutex<Option<GitLabClient>>>,
+) -> Result<(), String> {
+    eprintln!("[tes] init_client: 验证 Token URL={}", url);
+    let client = GitLabClient::connect(&url, &token).await?;
+    eprintln!("[tes] init_client: Token 验证通过");
+
+    let mut locked = state.lock().map_err(|e| format!("状态锁获取失败: {}", e))?;
+    *locked = Some(client);
+    eprintln!("[tes] init_client: Client 已存入 managed state");
+
+    Ok(())
+}
+
 /// Connect to a GitLab instance and load the Group hierarchy.
 ///
 /// Returns the root TreeNode with all Groups nested by parent-child relationships.
