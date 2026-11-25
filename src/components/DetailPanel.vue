@@ -1,5 +1,6 @@
 <script setup>
 import { computed, inject, ref, watch } from "vue";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import {
   NCard,
   NDescriptions,
@@ -29,9 +30,9 @@ const groupFields = computed(() => {
   const d = node.value.rawData || {};
   return [
     { label: "名称", value: d.name || "-" },
-    { label: "完整路径", value: d.full_path || "-" },
+    { label: "完整路径", value: d.full_path || "-", copyable: true },
     { label: "可见性", value: d.visibility || "-" },
-    { label: "Web URL", value: d.web_url || "-", link: true },
+    { label: "Web URL", value: d.web_url || "-", link: true, copyable: true },
   ];
 });
 
@@ -40,10 +41,10 @@ const projectFields = computed(() => {
   const d = node.value.rawData || {};
   return [
     { label: "名称", value: d.name || "-" },
-    { label: "完整路径", value: d.path_with_namespace || "-" },
-    { label: "默认分支", value: d.default_branch || "-" },
+    { label: "完整路径", value: d.path_with_namespace || "-", copyable: true },
+    { label: "默认分支", value: d.default_branch || "-", copyable: true },
     { label: "最后活动", value: formatDate(d.last_activity_at) },
-    { label: "Web URL", value: d.web_url || "-", link: true },
+    { label: "Web URL", value: d.web_url || "-", link: true, copyable: true },
   ];
 });
 
@@ -92,25 +93,29 @@ watch(
 function copyToClipboard(text) {
   if (!text || text === "-") return;
   navigator.clipboard.writeText(text).then(
-    () =>
-      message.success(
-        `已复制: ${text.length > 50 ? text.slice(0, 50) + "..." : text}`
-      ),
+    () => message.success("已复制"),
     () => message.error("复制失败")
   );
 }
 
-function copyCloneUrl(type) {
+function copyCloneUrl() {
   if (!node.value || !isProject.value) return;
   const d = node.value.rawData || {};
-  const url = type === "ssh" ? d.ssh_url_to_repo : d.http_url_to_repo;
+  const url = d.ssh_url_to_repo;
   if (url) {
-    const cmd = `git clone ${url}`;
-    navigator.clipboard.writeText(cmd).then(
+    navigator.clipboard.writeText(`git clone ${url}`).then(
       () => message.success("已复制 clone 命令"),
       () => message.error("复制失败")
     );
+  } else {
+    message.warning("该项目无 SSH URL");
   }
+}
+
+// ── Browser ────────────────────────────────────────────────────
+function openInBrowser(url) {
+  if (!url || url === "-") return;
+  openUrl(url).catch(() => message.error("打开浏览器失败"));
 }
 
 // ── Helpers ────────────────────────────────────────────────────
@@ -142,19 +147,25 @@ function formatDate(isoStr) {
           :key="field.label"
           :label="field.label"
         >
-          <n-text
-            v-if="!field.link"
-            @dblclick="copyToClipboard(field.value)"
-          >
-            {{ field.value }}
-          </n-text>
-          <n-text
-            v-else
-            type="info"
-            @dblclick="copyToClipboard(field.value)"
-          >
-            {{ field.value }}
-          </n-text>
+          <div style="display:flex;align-items:center;gap:4px">
+            <!-- link field: clickable -->
+            <n-text
+              v-if="field.link"
+              type="info"
+              style="cursor:pointer;text-decoration:underline"
+              @click="openInBrowser(field.value)"
+            >
+              {{ field.value }}
+            </n-text>
+            <n-text v-else>{{ field.value }}</n-text>
+            <!-- copy button -->
+            <n-button
+              v-if="field.copyable && field.value !== '-'"
+              size="tiny"
+              quaternary
+              @click="copyToClipboard(field.value)"
+            >📋</n-button>
+          </div>
         </n-descriptions-item>
       </n-descriptions>
     </n-card>
@@ -167,27 +178,28 @@ function formatDate(isoStr) {
           :key="field.label"
           :label="field.label"
         >
-          <n-text
-            v-if="!field.link"
-            @dblclick="copyToClipboard(field.value)"
-          >
-            {{ field.value }}
-          </n-text>
-          <n-text
-            v-else
-            type="info"
-            @dblclick="copyToClipboard(field.value)"
-          >
-            {{ field.value }}
-          </n-text>
+          <div style="display:flex;align-items:center;gap:4px">
+            <n-text
+              v-if="field.link"
+              type="info"
+              style="cursor:pointer;text-decoration:underline"
+              @click="openInBrowser(field.value)"
+            >
+              {{ field.value }}
+            </n-text>
+            <n-text v-else>{{ field.value }}</n-text>
+            <n-button
+              v-if="field.copyable && field.value !== '-'"
+              size="tiny"
+              quaternary
+              @click="copyToClipboard(field.value)"
+            >📋</n-button>
+          </div>
         </n-descriptions-item>
       </n-descriptions>
       <div style="display:flex;gap:8px;margin-top:8px">
-        <n-button size="small" @click="copyCloneUrl('http')">
-          复制 HTTP
-        </n-button>
-        <n-button size="small" @click="copyCloneUrl('ssh')">
-          复制 SSH
+        <n-button size="small" @click="copyCloneUrl">
+          复制克隆命令
         </n-button>
       </div>
     </n-card>

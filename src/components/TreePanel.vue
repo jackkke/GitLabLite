@@ -1,5 +1,5 @@
 <script setup>
-import { ref, inject, watch, computed } from "vue";
+import { ref, inject, watch, computed, h } from "vue";
 import { NTree, NInput, NSpin, NSpace } from "naive-ui";
 
 const gitlab = inject("gitlab");
@@ -31,6 +31,22 @@ function handleDblclick(node) {
   } else {
     expandedKeys.value.push(key);
   }
+}
+
+// ── Node rendering: icons + zebra striping ─────────────────────
+function nodeProps(info) {
+  const depth = info.option.depth || 0;
+  return {
+    style: depth % 2 === 1
+      ? "border-radius:3px;background-color:rgba(128,128,128,0.06)"
+      : "",
+    ondblclick: () => handleDblclick(info.option),
+  };
+}
+
+function renderPrefix(info) {
+  const icon = info.option.nodeType === "project" ? "📄" : "📁";
+  return h("span", { style: "margin-right:4px;font-size:13px" }, icon);
 }
 
 // ── Search / filter ────────────────────────────────────────────
@@ -86,7 +102,8 @@ watch(searchValue, (val) => {
         :on-load="handleLoad"
         :on-update:selected-keys="handleSelect"
         :on-update:expanded-keys="(keys) => expandedKeys = keys"
-        :node-props="(info) => ({ ondblclick: () => handleDblclick(info.option) })"
+        :node-props="nodeProps"
+        :render-prefix="renderPrefix"
         :selected-keys="
           gitlab.selectedNode.value ? [gitlab.selectedNode.value.key] : []
         "

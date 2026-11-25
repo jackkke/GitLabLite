@@ -46,7 +46,7 @@ const loadingGroupIds = new Set();
 // ── Helpers ────────────────────────────────────────────────────
 
 /** Convert a Rust TreeNode to NTree-compatible format. */
-function toTreeOption(node) {
+function toTreeOption(node, depth = 0) {
   const option = {
     key: node.key,
     label: node.label,
@@ -55,10 +55,11 @@ function toTreeOption(node) {
     isLeaf: node.isLeaf,
     childrenLoaded: node.childrenLoaded || false,
     rawData: node.rawData,
+    depth,
   };
 
   if (node.children && node.children.length > 0) {
-    option.children = node.children.map(toTreeOption);
+    option.children = node.children.map((c) => toTreeOption(c, depth + 1));
     sortNodes(option.children);
   }
 
@@ -104,6 +105,7 @@ function restoreProjectChildren(nodes, groupId, projects) {
         fullPath: p.path_with_namespace,
         isLeaf: true,
         childrenLoaded: false,
+        depth: (node.depth || 0) + 1,
         rawData: p,
       }));
       const existingSubgroups = (node.children || []).filter(
@@ -277,6 +279,7 @@ async function loadProjects(node) {
       fullPath: p.path_with_namespace,
       isLeaf: true,
       childrenLoaded: false,
+      depth: (node.depth || 0) + 1,
       rawData: p,
     }));
 
