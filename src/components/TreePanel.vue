@@ -1,6 +1,6 @@
 <script setup>
 import { ref, inject, watch, computed, h } from "vue";
-import { NTree, NInput, NSpin } from "naive-ui";
+import { NTree, NInput, NSpin, NSpace } from "naive-ui";
 
 const gitlab = inject("gitlab");
 
@@ -19,12 +19,6 @@ function handleSelect(keys, options) {
     const node = options[0];
     gitlab.selectNode(node);
   }
-}
-
-// ── Render label with icon ─────────────────────────────────────
-function renderLabel({ option: node }) {
-  const icon = node.nodeType === "group" ? "📁" : "📄";
-  return h("span", { style: { fontSize: "13px" } }, `${icon} ${node.label}`);
 }
 
 // ── Search / filter ────────────────────────────────────────────
@@ -66,50 +60,28 @@ watch(searchValue, (val) => {
 </script>
 
 <template>
-  <div class="tree-panel">
-    <div class="search-bar">
-      <n-input
-        v-model:value="searchValue"
-        placeholder="搜索 Group / Project..."
-        size="small"
-        clearable
+  <n-space vertical :size="4">
+    <n-input
+      v-model:value="searchValue"
+      placeholder="搜索 Group / Project..."
+      size="small"
+      clearable
+    />
+    <n-spin :show="gitlab.isLoadingProjects.value" size="small">
+      <n-tree
+        :data="filteredTreeData"
+        :on-load="handleLoad"
+        :on-update:selected-keys="handleSelect"
+        :selected-keys="
+          gitlab.selectedNode.value ? [gitlab.selectedNode.value.key] : []
+        "
+        virtual-scroll
+        block-line
+        selectable
+        key-field="key"
+        label-field="label"
+        children-field="children"
       />
-    </div>
-    <div class="tree-container">
-      <n-spin :show="gitlab.isLoadingProjects.value" size="small">
-        <n-tree
-          :data="filteredTreeData"
-          :on-load="handleLoad"
-          :on-update:selected-keys="handleSelect"
-          :render-label="renderLabel"
-          :selected-keys="
-            gitlab.selectedNode.value ? [gitlab.selectedNode.value.key] : []
-          "
-          virtual-scroll
-          block-line
-          selectable
-          key-field="key"
-          label-field="label"
-          children-field="children"
-        />
-      </n-spin>
-    </div>
-  </div>
+    </n-spin>
+  </n-space>
 </template>
-
-<style scoped>
-.tree-panel {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-}
-.search-bar {
-  padding: 8px;
-  flex-shrink: 0;
-}
-.tree-container {
-  flex: 1;
-  overflow-y: auto;
-  padding: 0 4px 8px;
-}
-</style>

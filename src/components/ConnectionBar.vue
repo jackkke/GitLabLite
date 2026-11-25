@@ -1,6 +1,6 @@
 <script setup>
 import { inject } from "vue";
-import { NSpace, NInput, NButton, NCheckbox, useMessage } from "naive-ui";
+import { NSpace, NInput, NButton, NCheckbox, NText, useMessage } from "naive-ui";
 
 const message = useMessage();
 const gitlab = inject("gitlab");
@@ -23,7 +23,7 @@ async function handleRefresh() {
 
 <template>
   <n-space align="center" :wrap="false">
-    <span class="header-label">URL:</span>
+    <n-text depth="3">URL:</n-text>
     <n-input
       v-model:value="gitlab.url.value"
       placeholder="https://gitlab.example.com"
@@ -31,7 +31,7 @@ async function handleRefresh() {
       size="small"
       :disabled="gitlab.isConnecting.value"
     />
-    <span class="header-label">Token:</span>
+    <n-text depth="3">Token:</n-text>
     <n-input
       v-model:value="gitlab.token.value"
       :type="gitlab.showToken.value ? 'text' : 'password'"
@@ -69,15 +69,3 @@ async function handleRefresh() {
     </n-button>
   </n-space>
 </template>
-
-<style scoped>
-.header-label {
-  font-size: 13px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-:deep(.n-checkbox__label) {
-  white-space: nowrap;
-}
-</style>
