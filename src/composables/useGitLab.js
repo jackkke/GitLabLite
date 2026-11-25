@@ -285,6 +285,9 @@ async function loadProjects(node) {
   } catch (error) {
     console.error("[tes] loadProjects: groupId=", gid, "error:", error);
     statusText.value = `❌ 加载失败: ${error}`;
+    // Mark as loaded even on failure to prevent infinite retry loop.
+    // User can click Refresh to retry failed loads.
+    node.childrenLoaded = true;
   } finally {
     loadingGroupIds.delete(gid);
     isLoadingProjects.value = false;
