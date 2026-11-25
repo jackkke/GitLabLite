@@ -45,10 +45,10 @@ function toTreeOption(node) {
     key: node.key,
     label: node.label,
     nodeType: node.nodeType,
-    fullPath: node.full_path,
-    isLeaf: node.is_leaf,
-    childrenLoaded: node.children_loaded || false,
-    rawData: node.raw_data,
+    fullPath: node.fullPath,
+    isLeaf: node.isLeaf,
+    childrenLoaded: node.childrenLoaded || false,
+    rawData: node.rawData,
   };
 
   if (node.children && node.children.length > 0) {
