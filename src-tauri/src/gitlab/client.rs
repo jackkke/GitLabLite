@@ -4,6 +4,7 @@ use serde_json::Value;
 use std::collections::HashMap;
 
 /// GitLab API client wrapping an async HTTP client with authentication headers.
+#[derive(Clone)]
 pub struct GitLabClient {
     http: reqwest::Client,
     base_url: String,

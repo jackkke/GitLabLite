@@ -37,6 +37,9 @@ const searchKeyword = ref("");
 const groupCount = ref(0);
 const projectCount = ref(0);
 
+// Loaded projects cache: groupId (string) → projects[]
+const loadedProjects = reactive({});
+
 // ── Helpers ────────────────────────────────────────────────────
 
 /** Convert a Rust TreeNode to NTree-compatible format. */
@@ -75,6 +78,33 @@ function countNodes(nodes) {
   return { groups, projects };
 }
 
+/** Walk tree nodes and restore cached project children for a group. */
+function restoreProjectChildren(nodes, groupId, projects) {
+  for (const node of nodes) {
+    if (node.key === `group-${groupId}`) {
+      const projectNodes = projects.map((p) => ({
+        key: `project-${p.id}`,
+        label: p.name,
+        nodeType: "project",
+        fullPath: p.path_with_namespace,
+        isLeaf: true,
+        childrenLoaded: false,
+        rawData: p,
+      }));
+      const existingSubgroups = (node.children || []).filter(
+        (c) => c.nodeType === "group"
+      );
+      node.children = [...existingSubgroups, ...projectNodes];
+      node.childrenLoaded = true;
+      return true;
+    }
+    if (node.children) {
+      if (restoreProjectChildren(node.children, groupId, projects)) return true;
+    }
+  }
+  return false;
+}
+
 // ── Actions ────────────────────────────────────────────────────
 
 /** Connect to GitLab and load Group hierarchy. */
@@ -92,7 +122,12 @@ async function connect() {
     let rootNode = null;
     try {
       statusText.value = "正在检查缓存...";
-      rootNode = await invoke("load_cache", { url: url.value.trim() });
+      const cached = await invoke("load_cache", { url: url.value.trim() });
+      rootNode = cached.root_node;
+      // Restore loaded projects
+      if (cached.loaded_projects) {
+        Object.assign(loadedProjects, cached.loaded_projects);
+      }
       statusText.value = "正在从缓存恢复...";
     } catch {
       // No cache, fetch from API
@@ -108,17 +143,26 @@ async function connect() {
 
     // Convert to tree options
     const children = (rootNode.children || []).map(toTreeOption);
+
+    // Restore project children from cache
+    for (const [groupId, projects] of Object.entries(loadedProjects)) {
+      if (Array.isArray(projects) && projects.length > 0) {
+        restoreProjectChildren(children, groupId, projects);
+      }
+    }
+
     treeData.value = children;
 
     const stats = countNodes(children);
     groupCount.value = stats.groups;
     projectCount.value = stats.projects;
 
-    // Save cache
+    // Save cache with loaded projects
     try {
       await invoke("save_cache", {
         url: url.value.trim(),
         rootNode: rootNode,
+        loadedProjects: { ...loadedProjects },
       });
     } catch {
       // Cache save is non-critical
@@ -160,8 +204,9 @@ async function refresh() {
   isConnecting.value = true;
   statusText.value = "正在刷新...";
   selectedNode.value = null;
-  // Clear reactive commitsCache in place (cannot reassign const)
+  // Clear reactive caches in place (cannot reassign const)
   Object.keys(commitsCache).forEach((k) => delete commitsCache[k]);
+  Object.keys(loadedProjects).forEach((k) => delete loadedProjects[k]);
   treeData.value = [];
 
   try {
@@ -174,7 +219,7 @@ async function refresh() {
 }
 
 /** Load projects for a Group (called by NTree on-load).
- *  Also auto-loads leaf subgroups (groups with no subgroups of their own). */
+ *  Only loads the current group's direct projects — no cascading. */
 async function loadProjects(node) {
   if (node.childrenLoaded || node.nodeType !== "group") return;
 
@@ -183,8 +228,6 @@ async function loadProjects(node) {
 
   try {
     const projects = await invoke("fetch_group_projects", {
-      url: url.value.trim(),
-      token: token.value.trim(),
       groupId: extractId(node.key),
     });
 
@@ -199,31 +242,24 @@ async function loadProjects(node) {
       rawData: p,
     }));
 
-    // Save existing subgroups before replacing children.
-    // Leaf subgroup = a group whose children array has no group-typed nodes.
+    // Preserve existing subgroups, append projects after them
     const existingSubgroups = (node.children || []).filter(
       (c) => c.nodeType === "group"
     );
-    const leafSubgroups = existingSubgroups.filter(
-      (sg) =>
-        !sg.children ||
-        !sg.children.some((c) => c.nodeType === "group")
-    );
 
-    // Preserve subgroups, append projects after them
     node.children = [...existingSubgroups, ...projectNodes];
     node.childrenLoaded = true;
 
-    // Auto-load leaf subgroups (cascading — a leaf's own leaf subgroups
-    // are loaded recursively inside loadProjects itself).
-    if (leafSubgroups.length > 0) {
-      statusText.value =
-        `${node.label}: 加载完成，继续加载 ${leafSubgroups.length} 个叶子 Group...`;
-      for (const leaf of leafSubgroups) {
-        if (!leaf.childrenLoaded) {
-          await loadProjects(leaf);
-        }
-      }
+    // Persist to cache incrementally
+    const gid = String(extractId(node.key));
+    loadedProjects[gid] = projects;
+    try {
+      await invoke("update_cache", {
+        url: url.value.trim(),
+        loadedProjects: { [gid]: projects },
+      });
+    } catch {
+      // Cache update is non-critical
     }
 
     // Update stats
@@ -258,8 +294,6 @@ async function loadCommits(node) {
 
   try {
     const commits = await invoke("fetch_commits", {
-      url: url.value.trim(),
-      token: token.value.trim(),
       projectId: pid,
       branch: branch,
       perPage: 10,
@@ -314,6 +348,7 @@ export function useGitLab() {
     searchKeyword,
     groupCount: readonly(groupCount),
     projectCount: readonly(projectCount),
+    loadedProjects: readonly(loadedProjects),
 
     // Actions
     connect,
