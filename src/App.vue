@@ -30,7 +30,7 @@ onMounted(async () => {
           <TreePanel />
         </n-layout-sider>
         <n-layout-content content-style="padding: 12px;">
-          <DetailPanel />
+          <DetailPanel :key="gitlab.selectedNode.value?.key || '__empty__'" />
         </n-layout-content>
       </n-layout>
     <n-layout-footer bordered position="absolute" style="height: 50px; padding: 12px">
