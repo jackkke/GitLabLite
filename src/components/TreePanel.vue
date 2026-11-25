@@ -1,6 +1,6 @@
 <script setup>
 import { ref, inject, watch, computed, h } from "vue";
-import { NTree, NInput, NSpin, NSpace, NIcon, NDropdown } from "naive-ui";
+import { NTree, NInput, NSpin, NIcon, NDropdown } from "naive-ui";
 import {
   Folder,
   FolderOpenOutline,
@@ -219,14 +219,15 @@ function findAncestorKeysOfMatches(nodes, keyword) {
 </script>
 
 <template>
-  <n-space vertical :size="4">
+  <div style="display:flex;flex-direction:column;height:100%;gap:4px">
     <n-input
       v-model:value="searchValue"
       placeholder="搜索 Group / Project..."
       size="small"
       clearable
+      style="flex-shrink:0"
     />
-    <n-spin :show="gitlab.isLoadingProjects.value" size="small">
+    <n-spin :show="gitlab.isLoadingProjects.value" size="small" style="flex:1;min-height:0">
       <n-tree
         :data="filteredTreeData"
         :expanded-keys="expandedKeys"
@@ -257,5 +258,5 @@ function findAncestorKeysOfMatches(nodes, keyword) {
       @select="handleContextMenuSelect"
       @clickoutside="showContextMenu = false"
     />
-  </n-space>
+  </div>
 </template>
