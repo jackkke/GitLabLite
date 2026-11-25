@@ -40,13 +40,11 @@ function collectDescendantKeys(node) {
 }
 
 // ── Tree lazy-load handler ─────────────────────────────────────
-// Always mutate the ORIGINAL tree data, never a filtered search copy.
 async function handleLoad(node) {
   if (node.nodeType !== "group" || node.childrenLoaded) return;
-  const original = findNodeByKey(gitlab.treeData.value, node.key);
-  if (original) {
-    await gitlab.loadProjects(original);
-  }
+  // During search, skip loading to avoid mutating filtered copies
+  if (searchValue.value.trim()) return;
+  await gitlab.loadProjects(node);
 }
 
 // ── Node selection ─────────────────────────────────────────────
@@ -110,7 +108,9 @@ const contextMenuOptions = computed(() => [
 async function handleContextMenuSelect(key) {
   showContextMenu.value = false;
   if (key === "load-all" && contextMenuNode.value) {
-    await gitlab.loadAllLeafProjects(contextMenuNode.value);
+    // Always operate on the original tree node, not a search-filtered copy
+    const original = findNodeByKey(gitlab.treeData.value, contextMenuNode.value.key) || contextMenuNode.value;
+    await gitlab.loadAllLeafProjects(original);
   }
 }
 
