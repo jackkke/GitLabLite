@@ -16,7 +16,10 @@ const gitlab = useGitLab();
 provide("gitlab", gitlab);
 
 onMounted(async () => {
-  await gitlab.loadSavedConfig();
+  const hasConfig = await gitlab.loadSavedConfig();
+  if (hasConfig) {
+    await gitlab.connect();
+  }
 });
 </script>
 

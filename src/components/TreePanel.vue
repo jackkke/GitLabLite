@@ -1,12 +1,13 @@
 <script setup>
-import { ref, inject, watch, computed, h } from "vue";
+import { ref, inject, watch, computed } from "vue";
 import { NTree, NInput, NSpin, NSpace } from "naive-ui";
 
 const gitlab = inject("gitlab");
 
+const expandedKeys = ref([]);
+
 // ── Tree lazy-load handler ─────────────────────────────────────
 async function handleLoad(node) {
-  console.log("[tes] handleLoad: key=", node.key, "nodeType=", node.nodeType, "childrenLoaded=", node.childrenLoaded);
   if (node.nodeType === "group" && !node.childrenLoaded) {
     await gitlab.loadProjects(node);
   }
@@ -17,8 +18,18 @@ function handleSelect(keys, options) {
   if (options && options.length > 0 && options[0]) {
     gitlab.selectNode(options[0]);
   } else {
-    // Deselected — clear detail panel
     gitlab.selectNode(null);
+  }
+}
+
+// ── Double-click toggle expand/collapse ────────────────────────
+function handleDblclick(node) {
+  const key = node.key;
+  const idx = expandedKeys.value.indexOf(key);
+  if (idx >= 0) {
+    expandedKeys.value.splice(idx, 1);
+  } else {
+    expandedKeys.value.push(key);
   }
 }
 
@@ -71,8 +82,11 @@ watch(searchValue, (val) => {
     <n-spin :show="gitlab.isLoadingProjects.value" size="small">
       <n-tree
         :data="filteredTreeData"
+        :expanded-keys="expandedKeys"
         :on-load="handleLoad"
         :on-update:selected-keys="handleSelect"
+        :on-update:expanded-keys="(keys) => expandedKeys = keys"
+        :node-props="(info) => ({ ondblclick: () => handleDblclick(info.option) })"
         :selected-keys="
           gitlab.selectedNode.value ? [gitlab.selectedNode.value.key] : []
         "

@@ -61,24 +61,15 @@ impl GitLabClient {
 
     /// Fetch all visible Groups using pagination.
     pub async fn fetch_all_groups(&self) -> Result<Vec<GitLabGroup>, String> {
-        // DEBUG: 加载所有 Group 日志
-        eprintln!("[tes] client::fetch_all_groups: 开始请求 {}", self.base_url);
         let url = format!(
             "{}/api/v4/groups?all_available=true&per_page=100",
             self.base_url
         );
-        let result = self.fetch_all_pages::<GitLabGroup>(&url).await;
-        match &result {
-            Ok(groups) => eprintln!("[tes] client::fetch_all_groups: 完成, 共 {} 个 Group", groups.len()),
-            Err(e) => eprintln!("[tes] client::fetch_all_groups: 失败: {}", e),
-        }
-        result
+        self.fetch_all_pages::<GitLabGroup>(&url).await
     }
 
     /// Build a Group hierarchy tree from the flat group list.
     pub fn build_group_tree(&self, groups: &[GitLabGroup]) -> TreeNode {
-        // DEBUG: 构建 Group 层级树日志
-        eprintln!("[tes] client::build_group_tree: 输入 {} 个 Group, 开始构建...", groups.len());
         let mut root = TreeNode {
             key: "root".to_string(),
             label: "root".to_string(),
@@ -117,9 +108,6 @@ impl GitLabClient {
             }
         }
 
-        // DEBUG: 构建完成日志
-        let root_child_count = root.children.len();
-        eprintln!("[tes] client::build_group_tree: 完成, 根节点下有 {} 个顶层 Group, 剩余未挂载到 parent 的 Group: {} 个", root_child_count, group_map.len());
         root
     }
 
@@ -128,19 +116,11 @@ impl GitLabClient {
         &self,
         group_id: u64,
     ) -> Result<Vec<GitLabProject>, String> {
-        // DEBUG: 加载 Group 下 Project 日志
-        eprintln!("[tes] client::fetch_group_projects: group_id={}", group_id);
         let url = format!(
             "{}/api/v4/groups/{}/projects?per_page=100&include_subgroups=false",
             self.base_url, group_id
         );
-        eprintln!("[tes] client::fetch_group_projects: URL={}", url);
-        let result = self.fetch_all_pages::<GitLabProject>(&url).await;
-        match &result {
-            Ok(projects) => eprintln!("[tes] client::fetch_group_projects: group_id={} 完成, 共 {} 个 Project", group_id, projects.len()),
-            Err(e) => eprintln!("[tes] client::fetch_group_projects: group_id={} 失败: {}", group_id, e),
-        }
-        result
+        self.fetch_all_pages::<GitLabProject>(&url).await
     }
 
     /// Fetch recent commits for a Project on a given branch.
@@ -178,14 +158,11 @@ impl GitLabClient {
         &self,
         url: &str,
     ) -> Result<Vec<T>, String> {
-        // DEBUG: 分页请求日志
-        eprintln!("[tes] client::fetch_all_pages: 开始分页请求 base_url={}", url);
         let mut all: Vec<T> = vec![];
         let mut page = 1;
 
         loop {
             let paged_url = format!("{}&page={}", url, page);
-            eprintln!("[tes] client::fetch_all_pages: 请求第 {} 页...", page);
             let resp = self.http.get(&paged_url).send().await.map_err(|e| {
                 if e.is_timeout() {
                     "网络超时：GitLab API 请求超时".to_string()
@@ -195,7 +172,6 @@ impl GitLabClient {
             })?;
 
             let status = resp.status().as_u16();
-            eprintln!("[tes] client::fetch_all_pages: 第 {} 页 HTTP {}", page, status);
             if status == 401 {
                 return Err("认证失败：Token 可能已过期".to_string());
             }
@@ -214,9 +190,7 @@ impl GitLabClient {
                 .unwrap_or(1);
 
             let items: Vec<T> = resp.json().await.map_err(|e| format!("解析数据失败: {}", e))?;
-            let count = items.len();
             all.extend(items);
-            eprintln!("[tes] client::fetch_all_pages: 第 {} 页解析 {} 条, 累计 {} 条, 共 {} 页", page, count, all.len(), total_pages);
 
             if page >= total_pages {
                 break;
@@ -224,7 +198,6 @@ impl GitLabClient {
             page += 1;
         }
 
-        eprintln!("[tes] client::fetch_all_pages: 分页完成, 总计 {} 条", all.len());
         Ok(all)
     }
 }

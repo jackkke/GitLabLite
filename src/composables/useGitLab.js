@@ -59,9 +59,21 @@ function toTreeOption(node) {
 
   if (node.children && node.children.length > 0) {
     option.children = node.children.map(toTreeOption);
+    sortNodes(option.children);
   }
 
   return option;
+}
+
+/** Case-insensitive sort: groups first (alphabetical), then projects (alphabetical). */
+function sortNodes(nodes) {
+  if (!nodes) return;
+  nodes.sort((a, b) => {
+    if (a.nodeType !== b.nodeType) {
+      return a.nodeType === "group" ? -1 : 1;
+    }
+    return (a.label || "").localeCompare(b.label || "", undefined, { sensitivity: "base" });
+  });
 }
 
 /** Recursively count nodes in tree. */
@@ -98,6 +110,7 @@ function restoreProjectChildren(nodes, groupId, projects) {
         (c) => c.nodeType === "group"
       );
       node.children = [...existingSubgroups, ...projectNodes];
+      sortNodes(node.children);
       node.childrenLoaded = true;
       return true;
     }
@@ -123,7 +136,6 @@ async function connect() {
   try {
     // First try cache
     let rootNode = null;
-    let hasCache = false;
     try {
       statusText.value = "正在检查缓存...";
       const cached = await invoke("load_cache", { url: url.value.trim() });
@@ -132,7 +144,6 @@ async function connect() {
       if (cached.loaded_projects) {
         Object.assign(loadedProjects, cached.loaded_projects);
       }
-      hasCache = true;
       statusText.value = "正在从缓存恢复...";
     } catch {
       // No cache, fetch from API
@@ -148,7 +159,6 @@ async function connect() {
         });
       } catch (authErr) {
         // Token invalid or network error — still show cached tree but warn
-        console.warn("[tes] connect: init_client failed, using cached tree only:", authErr);
         statusText.value = `⚠️ 使用缓存数据 | Token 验证失败: ${authErr}`;
         isConnecting.value = false;
         // Still proceed to show cached tree
@@ -246,12 +256,10 @@ async function loadProjects(node) {
 
   // Guard: already loaded, not a group, or already loading
   if (node.childrenLoaded || node.nodeType !== "group" || loadingGroupIds.has(gid)) {
-    console.log("[tes] loadProjects: skip groupId=", gid, "childrenLoaded=", node.childrenLoaded, "nodeType=", node.nodeType, "loading=", loadingGroupIds.has(gid));
     return;
   }
 
   loadingGroupIds.add(gid);
-  console.log("[tes] loadProjects: start groupId=", gid, "label=", node.label);
 
   isLoadingProjects.value = true;
   statusText.value = `正在加载 ${node.label} 下的 Project...`;
@@ -260,7 +268,6 @@ async function loadProjects(node) {
     const projects = await invoke("fetch_group_projects", {
       groupId: gid,
     });
-    console.log("[tes] loadProjects: groupId=", gid, "got", projects.length, "projects");
 
     // Build project child nodes
     const projectNodes = projects.map((p) => ({
@@ -279,6 +286,7 @@ async function loadProjects(node) {
     );
 
     node.children = [...existingSubgroups, ...projectNodes];
+    sortNodes(node.children);
     node.childrenLoaded = true;
 
     // Persist to cache incrementally
@@ -301,7 +309,6 @@ async function loadProjects(node) {
     const now = new Date().toLocaleTimeString("zh-CN", { hour12: false });
     statusText.value = `✅ ${stats.groups} 个 Group, ${stats.projects} 个 Project | ${now}`;
   } catch (error) {
-    console.error("[tes] loadProjects: groupId=", gid, "error:", error);
     statusText.value = `❌ 加载失败: ${error}`;
     // Mark as loaded even on failure to prevent infinite retry loop.
     // User can click Refresh to retry failed loads.
@@ -309,7 +316,6 @@ async function loadProjects(node) {
   } finally {
     loadingGroupIds.delete(gid);
     isLoadingProjects.value = false;
-    console.log("[tes] loadProjects: done groupId=", gid);
   }
 }
 
@@ -338,7 +344,6 @@ async function loadCommits(node) {
     commitsCache[pid] = commits;
     return commits;
   } catch (error) {
-    console.error("Failed to load commits:", error);
     return { error: String(error) };
   } finally {
     isLoadingCommits.value = false;

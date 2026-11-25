@@ -24,12 +24,6 @@ const node = computed(() => gitlab.selectedNode.value);
 const isGroup = computed(() => node.value?.nodeType === "group");
 const isProject = computed(() => node.value?.nodeType === "project");
 
-// DEBUG: track node key changes
-watch(
-  () => node.value?.key,
-  (k) => console.log("[tes] DetailPanel node key:", k)
-);
-
 const groupFields = computed(() => {
   if (!node.value || !isGroup.value) return [];
   const d = node.value.rawData || {};
