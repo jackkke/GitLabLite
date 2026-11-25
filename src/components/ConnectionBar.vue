@@ -23,6 +23,16 @@ async function handleRefresh() {
 
 <template>
   <n-space align="center" :wrap="false">
+    <!-- GitLab Logo -->
+    <svg viewBox="0 0 24 24" width="22" height="22" style="flex-shrink:0">
+      <path d="M12 23.17l-3.66-11.26h7.32L12 23.17z" fill="#E24329"/>
+      <path d="M12 23.17L5.56 3.38h4.12L12 11.91l2.32-8.53h4.12L12 23.17z" fill="#FC6D26"/>
+      <path d="M5.56 3.38L3.24 10.5a.65.65 0 00.1.58L12 23.17 5.56 3.38z" fill="#FCA326"/>
+      <path d="M5.56 3.38h4.12L7.88 11.91 5.56 3.38z" fill="#E24329"/>
+      <path d="M18.44 3.38L20.76 10.5a.65.65 0 01-.1.58L12 23.17l6.44-19.79z" fill="#FCA326"/>
+      <path d="M18.44 3.38h-4.12L16.12 11.91l2.32-8.53z" fill="#E24329"/>
+    </svg>
+    <n-text depth="1" style="font-weight:700;font-size:14px;margin-right:8px">GitLab</n-text>
     <n-text depth="3">URL:</n-text>
     <n-input
       v-model:value="gitlab.url.value"
