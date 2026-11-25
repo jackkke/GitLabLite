@@ -135,6 +135,7 @@ function formatDate(isoStr) {
 </script>
 
 <template>
+  <div :key="node?.key || '__empty__'">
   <n-space vertical :size="10">
     <!-- Group Detail -->
     <n-card v-if="isGroup" :key="node?.key" title="Group 详情" size="small">
@@ -227,4 +228,5 @@ function formatDate(isoStr) {
       size="small"
     />
   </n-space>
+  </div>
 </template>
