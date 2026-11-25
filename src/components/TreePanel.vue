@@ -140,7 +140,40 @@ function filterTree(nodes, keyword) {
 
 watch(searchValue, (val) => {
   gitlab.searchKeyword.value = val;
+  if (val.trim()) {
+    // Auto-expand ancestors so matching nodes are visible
+    const keyword = val.trim().toLowerCase();
+    const ancestorKeys = findAncestorKeysOfMatches(gitlab.treeData.value, keyword);
+    expandedKeys.value = [...new Set([...expandedKeys.value, ...ancestorKeys])];
+  }
 });
+
+/** Find all ancestor keys that need expanding to reveal search matches. */
+function findAncestorKeysOfMatches(nodes, keyword) {
+  const keys = [];
+
+  function walk(list, ancestors) {
+    for (const node of list) {
+      const matches =
+        node.label.toLowerCase().includes(keyword) ||
+        (node.fullPath || "").toLowerCase().includes(keyword);
+
+      if (matches) {
+        // All ancestors of a matching node must be expanded
+        for (const ak of ancestors) {
+          if (!keys.includes(ak)) keys.push(ak);
+        }
+      }
+
+      if (node.children && node.children.length > 0) {
+        walk(node.children, [...ancestors, node.key]);
+      }
+    }
+  }
+
+  walk(nodes, []);
+  return keys;
+}
 </script>
 
 <template>
