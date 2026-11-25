@@ -5,14 +5,12 @@ import {
   NDescriptions,
   NDescriptionsItem,
   NButton,
-  NSpace,
   NSpin,
   NEmpty,
   NList,
   NListItem,
   NCode,
   NText,
-  NTag,
   useMessage,
 } from "naive-ui";
 
@@ -25,6 +23,12 @@ const isLoadingCommits = ref(false);
 const node = computed(() => gitlab.selectedNode.value);
 const isGroup = computed(() => node.value?.nodeType === "group");
 const isProject = computed(() => node.value?.nodeType === "project");
+
+// DEBUG: track node key changes
+watch(
+  () => node.value?.key,
+  (k) => console.log("[tes] DetailPanel node key:", k)
+);
 
 const groupFields = computed(() => {
   if (!node.value || !isGroup.value) return [];
@@ -135,10 +139,9 @@ function formatDate(isoStr) {
 </script>
 
 <template>
-  <div :key="node?.key || '__empty__'">
-  <n-space vertical :size="10">
+  <div :key="node?.key || '__empty__'" style="display:flex;flex-direction:column;gap:10px">
     <!-- Group Detail -->
-    <n-card v-if="isGroup" :key="node?.key" title="Group 详情" size="small">
+    <n-card v-if="isGroup" title="Group 详情" size="small">
       <n-descriptions label-placement="left" :column="1" size="small">
         <n-descriptions-item
           v-for="field in groupFields"
@@ -163,7 +166,7 @@ function formatDate(isoStr) {
     </n-card>
 
     <!-- Project Detail -->
-    <n-card v-if="isProject" :key="node?.key" title="Project 详情" size="small">
+    <n-card v-if="isProject" title="Project 详情" size="small">
       <n-descriptions label-placement="left" :column="1" size="small">
         <n-descriptions-item
           v-for="field in projectFields"
@@ -185,18 +188,18 @@ function formatDate(isoStr) {
           </n-text>
         </n-descriptions-item>
       </n-descriptions>
-      <n-space :size="8" style="margin-top: 8px">
+      <div style="display:flex;gap:8px;margin-top:8px">
         <n-button size="small" @click="copyCloneUrl('http')">
           复制 HTTP
         </n-button>
         <n-button size="small" @click="copyCloneUrl('ssh')">
           复制 SSH
         </n-button>
-      </n-space>
+      </div>
     </n-card>
 
     <!-- Commits -->
-    <n-card v-if="isProject" :key="'commits-' + node?.key" title="最近提交" size="small">
+    <n-card v-if="isProject" title="最近提交" size="small">
       <n-spin :show="isLoadingCommits" size="small">
         <n-text v-if="commitsError" type="error">
           ❌ {{ commitsError }}
@@ -208,14 +211,14 @@ function formatDate(isoStr) {
         />
         <n-list v-else>
           <n-list-item v-for="(c, i) in commitEntries" :key="i">
-            <n-space vertical :size="4">
-              <n-space :size="8" align="center">
+            <div style="display:flex;flex-direction:column;gap:4px">
+              <div style="display:flex;gap:8px;align-items:center">
                 <n-code>{{ c.short_id }}</n-code>
                 <n-text depth="3">{{ c.author_name }}</n-text>
                 <n-text depth="3">{{ formatDate(c.committed_date) }}</n-text>
-              </n-space>
+              </div>
               <n-text>{{ c.title }}</n-text>
-            </n-space>
+            </div>
           </n-list-item>
         </n-list>
       </n-spin>
@@ -227,6 +230,5 @@ function formatDate(isoStr) {
       description="选择 Group 或 Project 查看详情"
       size="small"
     />
-  </n-space>
   </div>
 </template>
