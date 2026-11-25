@@ -40,6 +40,9 @@ const projectCount = ref(0);
 // Loaded projects cache: groupId (string) → projects[]
 const loadedProjects = reactive({});
 
+// Prevent concurrent loadProjects calls for the same group (anti-reentry guard)
+const loadingGroupIds = new Set();
+
 // ── Helpers ────────────────────────────────────────────────────
 
 /** Convert a Rust TreeNode to NTree-compatible format. */
@@ -221,15 +224,25 @@ async function refresh() {
 /** Load projects for a Group (called by NTree on-load).
  *  Only loads the current group's direct projects — no cascading. */
 async function loadProjects(node) {
-  if (node.childrenLoaded || node.nodeType !== "group") return;
+  const gid = extractId(node.key);
+
+  // Guard: already loaded, not a group, or already loading
+  if (node.childrenLoaded || node.nodeType !== "group" || loadingGroupIds.has(gid)) {
+    console.log("[tes] loadProjects: skip groupId=", gid, "childrenLoaded=", node.childrenLoaded, "nodeType=", node.nodeType, "loading=", loadingGroupIds.has(gid));
+    return;
+  }
+
+  loadingGroupIds.add(gid);
+  console.log("[tes] loadProjects: start groupId=", gid, "label=", node.label);
 
   isLoadingProjects.value = true;
   statusText.value = `正在加载 ${node.label} 下的 Project...`;
 
   try {
     const projects = await invoke("fetch_group_projects", {
-      groupId: extractId(node.key),
+      groupId: gid,
     });
+    console.log("[tes] loadProjects: groupId=", gid, "got", projects.length, "projects");
 
     // Build project child nodes
     const projectNodes = projects.map((p) => ({
@@ -251,12 +264,12 @@ async function loadProjects(node) {
     node.childrenLoaded = true;
 
     // Persist to cache incrementally
-    const gid = String(extractId(node.key));
-    loadedProjects[gid] = projects;
+    const gidStr = String(gid);
+    loadedProjects[gidStr] = projects;
     try {
       await invoke("update_cache", {
         url: url.value.trim(),
-        loadedProjects: { [gid]: projects },
+        loadedProjects: { [gidStr]: projects },
       });
     } catch {
       // Cache update is non-critical
@@ -270,9 +283,12 @@ async function loadProjects(node) {
     const now = new Date().toLocaleTimeString("zh-CN", { hour12: false });
     statusText.value = `✅ ${stats.groups} 个 Group, ${stats.projects} 个 Project | ${now}`;
   } catch (error) {
+    console.error("[tes] loadProjects: groupId=", gid, "error:", error);
     statusText.value = `❌ 加载失败: ${error}`;
   } finally {
+    loadingGroupIds.delete(gid);
     isLoadingProjects.value = false;
+    console.log("[tes] loadProjects: done groupId=", gid);
   }
 }
 

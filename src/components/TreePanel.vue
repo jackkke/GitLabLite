@@ -6,11 +6,10 @@ const gitlab = inject("gitlab");
 
 // ── Tree lazy-load handler ─────────────────────────────────────
 async function handleLoad(node) {
+  console.log("[tes] handleLoad: key=", node.key, "nodeType=", node.nodeType, "childrenLoaded=", node.childrenLoaded);
   if (node.nodeType === "group" && !node.childrenLoaded) {
     await gitlab.loadProjects(node);
-    return node.children || [];
   }
-  return [];
 }
 
 // ── Node selection ─────────────────────────────────────────────
