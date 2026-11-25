@@ -11,23 +11,20 @@ const gitlab = inject("gitlab");
 
 const expandedKeys = ref([]);
 
-// ── Tree lazy-load handler ─────────────────────────────────────
-async function handleLoad(node) {
-  if (node.nodeType === "group" && !node.childrenLoaded) {
-    await gitlab.loadProjects(node);
+// ── Helpers ────────────────────────────────────────────────────
+
+/** Find a node by key in the tree (searches original tree data). */
+function findNodeByKey(nodes, key) {
+  for (const node of nodes) {
+    if (node.key === key) return node;
+    if (node.children) {
+      const found = findNodeByKey(node.children, key);
+      if (found) return found;
+    }
   }
+  return null;
 }
 
-// ── Node selection ─────────────────────────────────────────────
-function handleSelect(_keys, options) {
-  if (options && options.length > 0 && options[0]) {
-    gitlab.selectNode(options[0]);
-  } else {
-    gitlab.selectNode(null);
-  }
-}
-
-// ── Recursive key collection ───────────────────────────────────
 function collectDescendantKeys(node) {
   const keys = [];
   function walk(n) {
@@ -42,16 +39,57 @@ function collectDescendantKeys(node) {
   return keys;
 }
 
-// ── Double-click toggle expand/collapse (recursive collapse) ───
+// ── Tree lazy-load handler ─────────────────────────────────────
+// Always mutate the ORIGINAL tree data, never a filtered search copy.
+async function handleLoad(node) {
+  if (node.nodeType !== "group" || node.childrenLoaded) return;
+  const original = findNodeByKey(gitlab.treeData.value, node.key);
+  if (original) {
+    await gitlab.loadProjects(original);
+  }
+}
+
+// ── Node selection ─────────────────────────────────────────────
+function handleSelect(_keys, options) {
+  if (options && options.length > 0 && options[0]) {
+    gitlab.selectNode(options[0]);
+  } else {
+    gitlab.selectNode(null);
+  }
+}
+
+// ── Expand/collapse (unified recursive collapse) ───────────────
+function collapseRecursive(key) {
+  const node = findNodeByKey(gitlab.treeData.value, key);
+  if (!node) return;
+  const removeSet = new Set([key, ...collectDescendantKeys(node)]);
+  expandedKeys.value = expandedKeys.value.filter((k) => !removeSet.has(k));
+}
+
 function handleDblclick(node) {
   const key = node.key;
-  const idx = expandedKeys.value.indexOf(key);
-  if (idx >= 0) {
-    // Collapse: remove this key and all descendants
-    const removeSet = new Set([key, ...collectDescendantKeys(node)]);
-    expandedKeys.value = expandedKeys.value.filter((k) => !removeSet.has(k));
+  if (expandedKeys.value.includes(key)) {
+    collapseRecursive(key);
   } else {
     expandedKeys.value.push(key);
+  }
+}
+
+/** Intercept arrow clicks: when a key is removed, also remove descendants. */
+function handleExpandedKeysChange(keys) {
+  const removed = expandedKeys.value.filter((k) => !keys.includes(k));
+  if (removed.length > 0) {
+    let result = [...keys];
+    for (const key of removed) {
+      const node = findNodeByKey(gitlab.treeData.value, key);
+      if (node) {
+        const descendantKeys = collectDescendantKeys(node);
+        result = result.filter((k) => !descendantKeys.includes(k));
+      }
+    }
+    expandedKeys.value = result;
+  } else {
+    expandedKeys.value = keys;
   }
 }
 
@@ -141,14 +179,15 @@ function filterTree(nodes, keyword) {
 watch(searchValue, (val) => {
   gitlab.searchKeyword.value = val;
   if (val.trim()) {
-    // Auto-expand ancestors so matching nodes are visible
     const keyword = val.trim().toLowerCase();
     const ancestorKeys = findAncestorKeysOfMatches(gitlab.treeData.value, keyword);
     expandedKeys.value = [...new Set([...expandedKeys.value, ...ancestorKeys])];
+  } else {
+    // Clear search → collapse all
+    expandedKeys.value = [];
   }
 });
 
-/** Find all ancestor keys that need expanding to reveal search matches. */
 function findAncestorKeysOfMatches(nodes, keyword) {
   const keys = [];
 
@@ -159,9 +198,12 @@ function findAncestorKeysOfMatches(nodes, keyword) {
         (node.fullPath || "").toLowerCase().includes(keyword);
 
       if (matches) {
-        // All ancestors of a matching node must be expanded
         for (const ak of ancestors) {
           if (!keys.includes(ak)) keys.push(ak);
+        }
+        // Also expand the matching group itself to show its children
+        if (node.children && node.children.length > 0) {
+          if (!keys.includes(node.key)) keys.push(node.key);
         }
       }
 
@@ -190,7 +232,7 @@ function findAncestorKeysOfMatches(nodes, keyword) {
         :expanded-keys="expandedKeys"
         :on-load="handleLoad"
         :on-update:selected-keys="handleSelect"
-        :on-update:expanded-keys="(keys) => expandedKeys = keys"
+        :on-update:expanded-keys="handleExpandedKeysChange"
         :node-props="nodeProps"
         :render-prefix="renderPrefix"
         :selected-keys="
