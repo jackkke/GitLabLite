@@ -26,7 +26,7 @@ onMounted(async () => {
       <ConnectionBar />
     </n-layout-header>
     <n-layout has-sider position="absolute" style="top: 50px; bottom: 50px">
-        <n-layout-sider bordered :width="340" :min-width="220" content-style="padding: 12px;">
+        <n-layout-sider bordered :width="600" :min-width="220" content-style="padding: 12px;">
           <TreePanel />
         </n-layout-sider>
         <n-layout-content content-style="padding: 12px;">

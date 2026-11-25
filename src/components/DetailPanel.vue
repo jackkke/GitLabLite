@@ -137,7 +137,7 @@ function formatDate(isoStr) {
 <template>
   <n-space vertical :size="10">
     <!-- Group Detail -->
-    <n-card v-if="isGroup" title="Group 详情" size="small">
+    <n-card v-if="isGroup" :key="node?.key" title="Group 详情" size="small">
       <n-descriptions label-placement="left" :column="1" size="small">
         <n-descriptions-item
           v-for="field in groupFields"
@@ -162,7 +162,7 @@ function formatDate(isoStr) {
     </n-card>
 
     <!-- Project Detail -->
-    <n-card v-if="isProject" title="Project 详情" size="small">
+    <n-card v-if="isProject" :key="node?.key" title="Project 详情" size="small">
       <n-descriptions label-placement="left" :column="1" size="small">
         <n-descriptions-item
           v-for="field in projectFields"
@@ -195,7 +195,7 @@ function formatDate(isoStr) {
     </n-card>
 
     <!-- Commits -->
-    <n-card v-if="isProject" title="最近提交" size="small">
+    <n-card v-if="isProject" :key="'commits-' + node?.key" title="最近提交" size="small">
       <n-spin :show="isLoadingCommits" size="small">
         <n-text v-if="commitsError" type="error">
           ❌ {{ commitsError }}

@@ -14,9 +14,11 @@ async function handleLoad(node) {
 
 // ── Node selection ─────────────────────────────────────────────
 function handleSelect(keys, options) {
-  if (options && options.length > 0) {
-    const node = options[0];
-    gitlab.selectNode(node);
+  if (options && options.length > 0 && options[0]) {
+    gitlab.selectNode(options[0]);
+  } else {
+    // Deselected — clear detail panel
+    gitlab.selectNode(null);
   }
 }
 
