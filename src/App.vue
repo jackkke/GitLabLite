@@ -1,5 +1,5 @@
 <script setup>
-import { provide } from "vue";
+import { provide, onMounted } from "vue";
 import {
   NLayout,
   NLayoutHeader,
@@ -14,6 +14,10 @@ import DetailPanel from "./components/DetailPanel.vue";
 
 const gitlab = useGitLab();
 provide("gitlab", gitlab);
+
+onMounted(async () => {
+  await gitlab.loadSavedConfig();
+});
 </script>
 
 <template>
