@@ -11,6 +11,9 @@ use commands::config_cmds::{
     save_cache, load_cache, clear_cache, update_cache,
 };
 
+/// Embedded window icon (GitLab tanuki logo) compiled into the binary.
+const WINDOW_ICON_BYTES: &[u8] = include_bytes!("../icons/icon.ico");
+
 #[tauri::command]
 fn greet(name: &str) -> String {
     format!("Hello, {}! You've been greeted from Rust!", name)
@@ -35,6 +38,17 @@ pub fn run() {
             clear_cache,
             update_cache,
         ])
+        .setup(|app| {
+            // Set the window icon to the GitLab tanuki logo.
+            // This is required because the bundle.icon config only affects
+            // the executable file icon, not the runtime window icon.
+            let icon = tauri::image::Image::from_bytes(WINDOW_ICON_BYTES)
+                .expect("failed to parse embedded window icon");
+            let window = tauri::Manager::get_webview_window(app, "main")
+                .expect("main window not found");
+            window.set_icon(icon)?;
+            Ok(())
+        })
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
