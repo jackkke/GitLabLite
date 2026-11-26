@@ -1,6 +1,6 @@
 <script setup>
 import { inject } from "vue";
-import { NSpace, NInput, NButton, NCheckbox, NText, NPopover, useMessage } from "naive-ui";
+import { NForm, NFormItem, NSpace, NInput, NButton, NCheckbox, NPopover, useMessage } from "naive-ui";
 import { openUrl } from "@tauri-apps/plugin-opener";
 
 const message = useMessage();
@@ -39,64 +39,47 @@ async function handleCreateToken() {
 </script>
 
 <template>
-  <n-space align="center" :wrap="false">
-    <n-text depth="3">URL:</n-text>
-    <n-input
-      v-model:value="gitlab.url.value"
-      placeholder="https://gitlab.example.com"
-      :style="{ width: '280px' }"
-      size="small"
-      :disabled="gitlab.isConnecting.value"
-    />
-    <n-text depth="3">Token:</n-text>
-    <n-input
-      v-model:value="gitlab.token.value"
-      type="password"
-      show-password-on="mousedown"
-      placeholder="Personal Access Token"
-      :disabled="gitlab.isConnecting.value"
-      :style="{ width: '200px' }"
-      size="small"
-    />
-    <n-popover trigger="hover">
-      <template #trigger>
-        <n-button
-          size="small"
-          quaternary
+  <n-form inline label-placement="left" label-width="auto" size="small">
+    <n-form-item label="URL" :show-feedback="false">
+      <n-input
+        v-model:value="gitlab.url.value"
+        placeholder="https://gitlab.example.com"
+        :style="{ width: '240px' }"
+        :disabled="gitlab.isConnecting.value"
+      />
+    </n-form-item>
+    <n-form-item label="Token" :show-feedback="false">
+      <n-space :size="0" align="center">
+        <n-input
+          v-model:value="gitlab.token.value"
+          type="password"
+          show-password-on="click"
+          placeholder="Personal Access Token"
+          :style="{ width: '180px' }"
           :disabled="gitlab.isConnecting.value"
-          @click="handleCreateToken"
-        >
-          🔑
+        />
+        <n-popover trigger="hover">
+          <template #trigger>
+            <n-button size="small" quaternary :disabled="gitlab.isConnecting.value" @click="handleCreateToken">
+              🔑
+            </n-button>
+          </template>
+          <span>打开浏览器创建 Token</span>
+        </n-popover>
+      </n-space>
+    </n-form-item>
+    <n-form-item :show-feedback="false">
+      <n-space :size="8" align="center">
+        <n-checkbox v-model:checked="gitlab.rememberConfig.value" size="small">
+          记住配置
+        </n-checkbox>
+        <n-button type="primary" size="small" :loading="gitlab.isConnecting.value" @click="handleConnect">
+          连接
         </n-button>
-      </template>
-      <span>打开浏览器创建 Token，然后粘贴回来</span>
-    </n-popover>
-    <n-checkbox
-      v-model:checked="gitlab.showToken.value"
-      size="small"
-    >
-      {{ gitlab.showToken.value ? "🙈" : "👁" }}
-    </n-checkbox>
-    <n-checkbox
-      v-model:checked="gitlab.rememberConfig.value"
-      size="small"
-    >
-      记住配置
-    </n-checkbox>
-    <n-button
-      type="primary"
-      size="small"
-      :loading="gitlab.isConnecting.value"
-      @click="handleConnect"
-    >
-      连接
-    </n-button>
-    <n-button
-      size="small"
-      :disabled="gitlab.isConnecting.value"
-      @click="handleRefresh"
-    >
-      刷新
-    </n-button>
-  </n-space>
+        <n-button size="small" :disabled="gitlab.isConnecting.value" @click="handleRefresh">
+          刷新
+        </n-button>
+      </n-space>
+    </n-form-item>
+  </n-form>
 </template>
