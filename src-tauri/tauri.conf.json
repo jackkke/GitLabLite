@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "tes",
+  "productName": "GitLabLite",
   "version": "0.1.0",
-  "identifier": "com.venus.tes",
+  "identifier": "com.jackkke.gitlablite",
   "build": {
     "beforeDevCommand": "pnpm dev",
     "devUrl": "http://localhost:1420",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "GitLab 层级浏览器",
+        "title": "GitLabLite",
         "width": 1100,
         "height": 700
       }
