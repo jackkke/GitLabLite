@@ -14,7 +14,6 @@ import { invoke } from "@tauri-apps/api/core";
 const url = ref("");
 const token = ref("");
 const rememberConfig = ref(false);
-const showToken = ref(false);
 const statusText = ref("就绪 - 请输入 GitLab URL 和 Token");
 
 const isConnecting = ref(false);
@@ -442,7 +441,6 @@ export function useGitLab() {
     url,
     token,
     rememberConfig,
-    showToken,
     statusText,
     isConnecting,
     isLoadingProjects,

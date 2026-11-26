@@ -1,7 +1,7 @@
 <script setup>
 import { inject } from "vue";
 import { NForm, NFormItem, NSpace, NInput, NButton, NCheckbox, NTooltip, useMessage } from "naive-ui";
-import { KeyOutline, OpenOutline } from "@vicons/ionicons5";
+import { KeyOutline } from "@vicons/ionicons5";
 import { openUrl } from "@tauri-apps/plugin-opener";
 
 const message = useMessage();
@@ -37,47 +37,11 @@ async function handleCreateToken() {
     message.error(`无法打开浏览器: ${e}`);
   }
 }
-
-/** 在浏览器中打开当前 GitLab URL */
-async function handleOpenUrl() {
-  if (!gitlab.url.value.trim()) {
-    message.warning("请先输入 GitLab URL");
-    return;
-  }
-  try {
-    await openUrl(gitlab.url.value.trim());
-  } catch (e) {
-    message.error(`无法打开浏览器: ${e}`);
-  }
-}
 </script>
 
 <template>
   <n-form inline label-placement="left" label-width="auto" size="small">
-    <n-tooltip>
-      <template #trigger>
-        <n-button size="small" quaternary :disabled="gitlab.isConnecting.value" @click="handleCreateToken">
-          <template #icon>
-            <KeyOutline />
-          </template>
-        </n-button>
-      </template>
-      打开浏览器创建 Token
-    </n-tooltip>
-    <n-form-item :show-feedback="false">
-      <template #label>
-        URL
-        <n-tooltip>
-          <template #trigger>
-            <n-button size="tiny" text :disabled="gitlab.isConnecting.value" @click="handleOpenUrl">
-              <template #icon>
-                <OpenOutline />
-              </template>
-            </n-button>
-          </template>
-          在浏览器中打开
-        </n-tooltip>
-      </template>
+    <n-form-item label="URL" :show-feedback="false">
       <n-input
         v-model:value="gitlab.url.value"
         placeholder="https://gitlab.example.com"
@@ -100,6 +64,16 @@ async function handleOpenUrl() {
         <n-checkbox v-model:checked="gitlab.rememberConfig.value" size="small">
           记住配置
         </n-checkbox>
+        <n-tooltip>
+          <template #trigger>
+            <n-button size="small" :disabled="gitlab.isConnecting.value" @click="handleCreateToken">
+              <template #icon>
+                <KeyOutline />
+              </template>
+            </n-button>
+          </template>
+          打开浏览器创建 Token
+        </n-tooltip>
         <n-button type="primary" size="small" :loading="gitlab.isConnecting.value" @click="handleConnect">
           连接
         </n-button>
