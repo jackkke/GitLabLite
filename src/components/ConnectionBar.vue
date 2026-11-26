@@ -1,6 +1,7 @@
 <script setup>
 import { inject } from "vue";
-import { NForm, NFormItem, NSpace, NInput, NButton, NCheckbox, NPopover, useMessage } from "naive-ui";
+import { NForm, NFormItem, NSpace, NInput, NButton, NCheckbox, NTooltip, useMessage } from "naive-ui";
+import { KeyOutline } from "@vicons/ionicons5";
 import { openUrl } from "@tauri-apps/plugin-opener";
 
 const message = useMessage();
@@ -58,14 +59,16 @@ async function handleCreateToken() {
           :style="{ width: '180px' }"
           :disabled="gitlab.isConnecting.value"
         />
-        <n-popover trigger="hover">
+        <n-tooltip>
           <template #trigger>
             <n-button size="small" quaternary :disabled="gitlab.isConnecting.value" @click="handleCreateToken">
-              🔑
+              <template #icon>
+                <KeyOutline />
+              </template>
             </n-button>
           </template>
-          <span>打开浏览器创建 Token</span>
-        </n-popover>
+          打开浏览器创建 Token
+        </n-tooltip>
       </n-space>
     </n-form-item>
     <n-form-item :show-feedback="false">
