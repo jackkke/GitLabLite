@@ -1,7 +1,7 @@
 <script setup>
 import { inject } from "vue";
 import { NForm, NFormItem, NSpace, NInput, NButton, NCheckbox, NTooltip, useMessage } from "naive-ui";
-import { KeyOutline } from "@vicons/ionicons5";
+import { KeyOutline, OpenOutline } from "@vicons/ionicons5";
 import { openUrl } from "@tauri-apps/plugin-opener";
 
 const message = useMessage();
@@ -37,11 +37,47 @@ async function handleCreateToken() {
     message.error(`无法打开浏览器: ${e}`);
   }
 }
+
+/** 在浏览器中打开当前 GitLab URL */
+async function handleOpenUrl() {
+  if (!gitlab.url.value.trim()) {
+    message.warning("请先输入 GitLab URL");
+    return;
+  }
+  try {
+    await openUrl(gitlab.url.value.trim());
+  } catch (e) {
+    message.error(`无法打开浏览器: ${e}`);
+  }
+}
 </script>
 
 <template>
   <n-form inline label-placement="left" label-width="auto" size="small">
-    <n-form-item label="URL" :show-feedback="false">
+    <n-tooltip>
+      <template #trigger>
+        <n-button size="small" quaternary :disabled="gitlab.isConnecting.value" @click="handleCreateToken">
+          <template #icon>
+            <KeyOutline />
+          </template>
+        </n-button>
+      </template>
+      打开浏览器创建 Token
+    </n-tooltip>
+    <n-form-item :show-feedback="false">
+      <template #label>
+        URL
+        <n-tooltip>
+          <template #trigger>
+            <n-button size="tiny" text :disabled="gitlab.isConnecting.value" @click="handleOpenUrl">
+              <template #icon>
+                <OpenOutline />
+              </template>
+            </n-button>
+          </template>
+          在浏览器中打开
+        </n-tooltip>
+      </template>
       <n-input
         v-model:value="gitlab.url.value"
         placeholder="https://gitlab.example.com"
@@ -50,26 +86,14 @@ async function handleCreateToken() {
       />
     </n-form-item>
     <n-form-item label="Token" :show-feedback="false">
-      <n-space :size="0" align="center">
-        <n-input
-          v-model:value="gitlab.token.value"
-          type="password"
-          show-password-on="click"
-          placeholder="Personal Access Token"
-          :style="{ width: '180px' }"
-          :disabled="gitlab.isConnecting.value"
-        />
-        <n-tooltip>
-          <template #trigger>
-            <n-button size="small" quaternary :disabled="gitlab.isConnecting.value" @click="handleCreateToken">
-              <template #icon>
-                <KeyOutline />
-              </template>
-            </n-button>
-          </template>
-          打开浏览器创建 Token
-        </n-tooltip>
-      </n-space>
+      <n-input
+        v-model:value="gitlab.token.value"
+        type="password"
+        show-password-on="click"
+        placeholder="Personal Access Token"
+        :style="{ width: '180px' }"
+        :disabled="gitlab.isConnecting.value"
+      />
     </n-form-item>
     <n-form-item :show-feedback="false">
       <n-space :size="8" align="center">
