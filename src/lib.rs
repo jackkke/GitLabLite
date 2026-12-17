@@ -1,0 +1,9 @@
+pub mod app;
+pub mod error;
+pub mod gitlab;
+pub mod i18n;
+pub mod persistence;
+pub mod preferences;
+pub mod service;
+pub mod tree;
+pub mod ui;

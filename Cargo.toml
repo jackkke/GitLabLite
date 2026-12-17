@@ -1,0 +1,49 @@
+[package]
+name = "gitlab-lite"
+version = "0.1.0"
+edition = "2024"
+description = "GitLabLite - A lightweight GitLab browser"
+authors = ["you"]
+license = "MIT"
+
+[lib]
+name = "gitlab_lite"
+path = "src/lib.rs"
+
+[[bin]]
+name = "gitlab-lite"
+path = "src/main.rs"
+
+[dependencies]
+eframe = { version = "0.31.1", default-features = false, features = ["default_fonts", "glow", "x11", "wayland"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "net", "time", "io-util"] }
+reqwest = { version = "0.12", features = ["json", "rustls-tls"], default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+chrono = { version = "0.4", features = ["serde"] }
+dirs = "6"
+base64 = "0.22"
+keyring = { version = "3.6.3", default-features = false, features = ["apple-native", "windows-native", "linux-native"] }
+open = "5"
+image = { version = "0.25", default-features = false, features = ["ico", "png"] }
+fontdb = "0.24"
+sys-locale = "0.3"
+
+[package.metadata.packager]
+product_name = "GitLabLite"
+identifier = "com.gitlablite.desktop"
+description = "GitLabLite - A lightweight GitLab browser"
+authors = ["GitLabLite"]
+publisher = "GitLabLite"
+out_dir = "bundle"
+formats = ["nsis", "msi", "dmg", "app"]
+icons = ["assets/icon.ico", "assets/icon.icns", "assets/icon.png"]
+
+[package.metadata.packager.macos]
+minimum_system_version = "10.15"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+strip = true
