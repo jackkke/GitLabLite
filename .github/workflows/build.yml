@@ -49,7 +49,7 @@ jobs:
             -DestinationPath dist/gitlab-lite-windows-portable.zip -Force
 
       - name: Package NSIS and MSI installers
-        run: cargo packager --release --formats nsis,msi
+        run: cargo packager --release --formats nsis,wix
 
       - name: Upload portable binary
         uses: actions/upload-artifact@v4
@@ -69,7 +69,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: gitlab-lite-windows-msi
-          path: bundle/msi/*.msi
+          path: bundle/**/*.msi
           if-no-files-found: error
 
   # ── macOS: portable tarball + app zip + DMG ───────────────────────
@@ -132,7 +132,7 @@ jobs:
           path: bundle/dmg/*.dmg
           if-no-files-found: error
 
-  # ── Linux: portable tarball + DEB + RPM + AppImage ────────────────
+  # ── Linux: portable tarball + DEB + AppImage ─────────────────────
   build-linux:
     runs-on: ubuntu-latest
     steps:
@@ -187,10 +187,10 @@ jobs:
           tar -czf dist/gitlab-lite-linux-portable.tar.gz \
             -C target/release gitlab-lite
 
-      - name: Package DEB, RPM and AppImage
+      - name: Package DEB and AppImage
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
-        run: cargo packager --release --formats deb,rpm,appimage
+        run: cargo packager --release --formats deb,appimage
 
       - name: Upload portable binary
         uses: actions/upload-artifact@v4
@@ -204,13 +204,6 @@ jobs:
         with:
           name: gitlab-lite-linux-deb
           path: bundle/deb/*.deb
-          if-no-files-found: error
-
-      - name: Upload RPM package
-        uses: actions/upload-artifact@v4
-        with:
-          name: gitlab-lite-linux-rpm
-          path: bundle/rpm/*.rpm
           if-no-files-found: error
 
       - name: Upload AppImage

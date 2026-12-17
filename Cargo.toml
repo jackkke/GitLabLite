@@ -36,7 +36,7 @@ description = "GitLabLite - A lightweight GitLab browser"
 authors = ["GitLabLite"]
 publisher = "GitLabLite"
 out_dir = "bundle"
-formats = ["nsis", "msi", "dmg", "app"]
+formats = ["nsis", "wix", "dmg", "app"]
 icons = ["assets/icon.ico", "assets/icon.icns", "assets/icon.png"]
 
 [package.metadata.packager.macos]

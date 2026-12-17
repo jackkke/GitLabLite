@@ -24,7 +24,7 @@ $portableArchive = Join-Path $portableDir "gitlab-lite-windows-portable.zip"
 Compress-Archive -Path $exe -DestinationPath $portableArchive -Force
 Write-Host "Portable archive: $portableArchive"
 
-cargo packager --release --formats nsis,msi
+cargo packager --release --formats nsis,wix
 if ($LASTEXITCODE -ne 0) {
     throw "cargo packager failed"
 }

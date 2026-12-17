@@ -45,13 +45,13 @@ Package the current platform:
 
 ```bash
 # Windows
-cargo packager --release --formats nsis,msi
+cargo packager --release --formats nsis,wix
 
 # macOS
 cargo packager --release --formats app,dmg
 
 # Linux
-APPIMAGE_EXTRACT_AND_RUN=1 cargo packager --release --formats deb,rpm,appimage
+APPIMAGE_EXTRACT_AND_RUN=1 cargo packager --release --formats deb,appimage
 ```
 
 On Windows, the local packaging script also creates a portable binary archive:
