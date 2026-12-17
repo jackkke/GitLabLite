@@ -62,14 +62,14 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: gitlab-lite-windows-nsis
-          path: bundle/nsis/*.exe
+          path: bundle/*.exe
           if-no-files-found: error
 
       - name: Upload MSI installer
         uses: actions/upload-artifact@v4
         with:
           name: gitlab-lite-windows-msi
-          path: bundle/**/*.msi
+          path: bundle/*.msi
           if-no-files-found: error
 
   # ── macOS: portable tarball + app zip + DMG ───────────────────────
@@ -109,7 +109,7 @@ jobs:
       - name: Create macOS app bundle zip
         run: |
           ditto -c -k --sequesterRsrc --keepParent \
-            bundle/macos/*.app dist/gitlab-lite-macos-app.zip
+            bundle/*.app dist/gitlab-lite-macos-app.zip
 
       - name: Upload portable binary
         uses: actions/upload-artifact@v4
@@ -129,7 +129,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: gitlab-lite-macos-dmg
-          path: bundle/dmg/*.dmg
+          path: bundle/*.dmg
           if-no-files-found: error
 
   # ── Linux: portable tarball + DEB + AppImage ─────────────────────
@@ -187,6 +187,13 @@ jobs:
           tar -czf dist/gitlab-lite-linux-portable.tar.gz \
             -C target/release gitlab-lite
 
+      - name: Prepare AppRun permissions workaround
+        run: |
+          mkdir -p "$HOME/.cache/.cargo-packager/AppImage"
+          curl -fsSL "https://github.com/tauri-apps/binary-releases/releases/download/apprun-old/AppRun-x86_64" \
+            -o "$HOME/.cache/.cargo-packager/AppImage/AppRun-x86_64"
+          chmod 755 "$HOME/.cache/.cargo-packager/AppImage/AppRun-x86_64"
+
       - name: Package DEB and AppImage
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
@@ -203,14 +210,14 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: gitlab-lite-linux-deb
-          path: bundle/deb/*.deb
+          path: bundle/*.deb
           if-no-files-found: error
 
       - name: Upload AppImage
         uses: actions/upload-artifact@v4
         with:
           name: gitlab-lite-linux-appimage
-          path: bundle/appimage/*.AppImage
+          path: bundle/*.AppImage
           if-no-files-found: error
 
   # ── GitHub Release: stable vs pre-release based on tag ────────────
