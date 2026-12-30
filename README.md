@@ -65,6 +65,14 @@ Installers and archives are written under `bundle/` (and `dist/` for the portabl
 ## Local data
 
 - Config and cache live under the platform config directory in `GitLabLite/` (for example `%APPDATA%/GitLabLite` on Windows).
+- Set `GITLABLITE_DATA_DIR` to store config and cache in a different directory (useful for portable installs or isolated test runs).
 - Legacy files from the previous `tes/` directory are copied forward on first run without deleting the originals.
 - Tokens are stored in the OS keyring when available, with a base64 config-file fallback otherwise.
 - Preferences (`theme` and `language`) are stored in `config.json` and default to light theme and the OS locale language (Chinese → `zh`, otherwise `en`).
+
+## Refreshing data
+
+- **Header Refresh** clears the local cache and all loaded in-memory data, then re-fetches the full Group hierarchy from the GitLab API (it never restores from cache). Expanded nodes are collapsed, so expand Groups again to reload their Projects. A completion toast is shown when the fresh hierarchy is back.
+- **Right-click a Group → Refresh Group** re-fetches that Group's direct Projects, applying added, renamed, and removed Projects while keeping its sub-Groups and expansion state. Selection and commit data for Projects that no longer exist are dropped.
+- **Right-click a Project → Refresh Project** re-fetches the Project's metadata (name, default branch, last activity, clone URLs, etc.) and its 10 most recent commits, then updates the detail panel and the disk cache.
+- Refreshing a Group or Project does not clear the whole cache and does not re-fetch the full Group hierarchy. If a request fails, previously loaded data is kept and an error toast is shown.

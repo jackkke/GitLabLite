@@ -145,6 +145,26 @@ impl GitLabClient {
         self.fetch_all_pages::<GitLabProject>(&url).await
     }
 
+    /// Fetch a single Project's current metadata.
+    pub async fn fetch_project(&self, project_id: u64) -> Result<GitLabProject, AppError> {
+        let url = format!("{}/api/v4/projects/{}", self.base_url, project_id);
+        let resp = self
+            .http
+            .get(&url)
+            .send()
+            .await
+            .map_err(map_reqwest_error)?;
+
+        let status = resp.status().as_u16();
+        if !(200..300).contains(&status) {
+            return Err(map_status(status));
+        }
+
+        resp.json::<GitLabProject>()
+            .await
+            .map_err(|e| AppError::Parse(e.to_string()))
+    }
+
     /// Fetch recent commits for a Project on a given branch.
     pub async fn fetch_commits(
         &self,

@@ -184,15 +184,28 @@ pub fn visible_rows(
     root: &TreeNode,
     expanded: &HashSet<String>,
     search: &str,
-    loading: &HashSet<u64>,
+    loading_groups: &HashSet<u64>,
+    loading_projects: &HashSet<u64>,
 ) -> Vec<TreeRow> {
     let mut rows = Vec::new();
     let keyword = search.trim();
     if !keyword.is_empty() {
         let filtered = filter_tree(&root.children, keyword);
-        fn walk_filtered(nodes: &[TreeNode], depth: usize, rows: &mut Vec<TreeRow>) {
+        fn walk_filtered(
+            nodes: &[TreeNode],
+            depth: usize,
+            loading_groups: &HashSet<u64>,
+            loading_projects: &HashSet<u64>,
+            rows: &mut Vec<TreeRow>,
+        ) {
             for node in nodes {
                 let has_children = !node.children.is_empty();
+                let id = extract_id(&node.key);
+                let is_loading = if node.is_group() {
+                    id.map(|id| loading_groups.contains(&id)).unwrap_or(false)
+                } else {
+                    id.map(|id| loading_projects.contains(&id)).unwrap_or(false)
+                };
                 rows.push(TreeRow {
                     key: node.key.clone(),
                     label: node.label.clone(),
@@ -201,12 +214,24 @@ pub fn visible_rows(
                     depth,
                     has_children,
                     expanded: true,
-                    loading: false,
+                    loading: is_loading,
                 });
-                walk_filtered(&node.children, depth + 1, rows);
+                walk_filtered(
+                    &node.children,
+                    depth + 1,
+                    loading_groups,
+                    loading_projects,
+                    rows,
+                );
             }
         }
-        walk_filtered(&filtered, 0, &mut rows);
+        walk_filtered(
+            &filtered,
+            0,
+            loading_groups,
+            loading_projects,
+            &mut rows,
+        );
         return rows;
     }
 
@@ -214,15 +239,19 @@ pub fn visible_rows(
         nodes: &[TreeNode],
         depth: usize,
         expanded: &HashSet<String>,
-        loading: &HashSet<u64>,
+        loading_groups: &HashSet<u64>,
+        loading_projects: &HashSet<u64>,
         rows: &mut Vec<TreeRow>,
     ) {
         for node in nodes {
             let is_expanded = expanded.contains(&node.key);
             let has_children = node.is_group() || !node.children.is_empty();
-            let is_loading = extract_id(&node.key)
-                .map(|id| loading.contains(&id))
-                .unwrap_or(false);
+            let id = extract_id(&node.key);
+            let is_loading = if node.is_group() {
+                id.map(|id| loading_groups.contains(&id)).unwrap_or(false)
+            } else {
+                id.map(|id| loading_projects.contains(&id)).unwrap_or(false)
+            };
             rows.push(TreeRow {
                 key: node.key.clone(),
                 label: node.label.clone(),
@@ -234,11 +263,25 @@ pub fn visible_rows(
                 loading: is_loading,
             });
             if is_expanded {
-                walk(&node.children, depth + 1, expanded, loading, rows);
+                walk(
+                    &node.children,
+                    depth + 1,
+                    expanded,
+                    loading_groups,
+                    loading_projects,
+                    rows,
+                );
             }
         }
     }
-    walk(&root.children, 0, expanded, loading, &mut rows);
+    walk(
+        &root.children,
+        0,
+        expanded,
+        loading_groups,
+        loading_projects,
+        &mut rows,
+    );
     rows
 }
 
@@ -325,7 +368,7 @@ mod tests {
     fn visible_rows_honors_expansion_and_loading() {
         let root = sample_tree();
         let expanded = HashSet::new();
-        let rows = visible_rows(&root, &expanded, "", &HashSet::new());
+        let rows = visible_rows(&root, &expanded, "", &HashSet::new(), &HashSet::new());
         let keys: Vec<&str> = rows.iter().map(|r| r.key.as_str()).collect();
         assert_eq!(keys, vec!["group-1", "project-40"]);
 
@@ -334,10 +377,14 @@ mod tests {
         expanded.insert("group-2".to_string());
         let mut loading = HashSet::new();
         loading.insert(2u64);
-        let rows = visible_rows(&root, &expanded, "", &loading);
+        let mut loading_projects = HashSet::new();
+        loading_projects.insert(30u64);
+        let rows = visible_rows(&root, &expanded, "", &loading, &loading_projects);
         let keys: Vec<&str> = rows.iter().map(|r| r.key.as_str()).collect();
         assert_eq!(keys, vec!["group-1", "group-2", "project-30", "project-40"]);
         assert!(rows[1].loading);
+        assert!(rows[2].loading);
+        assert!(!rows[3].loading);
         assert_eq!(rows[2].depth, 2);
         assert!(!rows[2].has_children);
     }
@@ -345,7 +392,13 @@ mod tests {
     #[test]
     fn visible_rows_during_search_expands_filtered_matches() {
         let root = sample_tree();
-        let rows = visible_rows(&root, &HashSet::new(), "backend", &HashSet::new());
+        let rows = visible_rows(
+            &root,
+            &HashSet::new(),
+            "backend",
+            &HashSet::new(),
+            &HashSet::new(),
+        );
         let keys: Vec<&str> = rows.iter().map(|r| r.key.as_str()).collect();
         assert_eq!(keys, vec!["group-1", "group-2", "project-30"]);
         assert_eq!(rows[2].depth, 2);

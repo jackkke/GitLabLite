@@ -8,10 +8,26 @@ pub const APP_DIR_NAME: &str = "GitLabLite";
 pub const LEGACY_DIR_NAME: &str = "tes";
 
 /// Base directory for GitLabLite configuration and cache files.
+///
+/// `GITLABLITE_DATA_DIR` overrides the platform default, which is useful for
+/// portable installs and for isolated test runs.
 pub fn data_dir() -> PathBuf {
+    if let Some(dir) = data_dir_override() {
+        return dir;
+    }
     dirs::config_dir()
         .unwrap_or_else(|| PathBuf::from("."))
         .join(APP_DIR_NAME)
+}
+
+fn data_dir_override() -> Option<PathBuf> {
+    let dir = std::env::var("GITLABLITE_DATA_DIR").ok()?;
+    let dir = dir.trim();
+    if dir.is_empty() {
+        None
+    } else {
+        Some(PathBuf::from(dir))
+    }
 }
 
 /// Legacy base directory used by earlier versions.
@@ -24,6 +40,11 @@ pub fn legacy_data_dir() -> PathBuf {
 /// Copy a file from the legacy directory to the new directory if the new
 /// file does not exist yet and the legacy file does. The legacy file is kept.
 pub fn migrate_file_if_needed(file_name: &str, new_dir: &Path, legacy_dir: &Path) -> bool {
+    // An explicit data directory is meant to be self-contained; don't pull
+    // files in from the platform-default legacy location.
+    if data_dir_override().is_some() {
+        return false;
+    }
     let new_path = new_dir.join(file_name);
     let legacy_path = legacy_dir.join(file_name);
     if new_path.exists() || !legacy_path.exists() {

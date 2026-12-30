@@ -42,6 +42,7 @@ pub fn show(ctx: &egui::Context, app: &mut GitLabLiteApp) {
                         disconnect_requested = true;
                     }
                     if icon_text_button(ui, IconKind::Refresh, tr(lang, Text::Refresh), &pal)
+                        .on_hover_text(tr(lang, Text::RefreshTooltip))
                         .clicked()
                     {
                         refresh_requested = true;
@@ -73,7 +74,9 @@ pub fn show(ctx: &egui::Context, app: &mut GitLabLiteApp) {
         )
         .show(ctx, |ui| {
             ui.horizontal(|ui| {
-                let loading = !app.loading_groups.is_empty() || app.batch.is_some();
+                let loading = !app.loading_groups.is_empty()
+                    || !app.refreshing_projects.is_empty()
+                    || app.batch.is_some();
                 if loading {
                     ui.add(egui::Spinner::new().size(14.0).color(pal.accent));
                 }

@@ -2,7 +2,7 @@ use super::icons::{draw, IconKind};
 use super::theme;
 use crate::app::GitLabLiteApp;
 use crate::i18n::{tr, Text};
-use crate::tree::{find_ancestor_keys_of_matches, visible_rows, TreeRow};
+use crate::tree::{extract_id, find_ancestor_keys_of_matches, visible_rows, TreeRow};
 use eframe::egui::{self, FontId, Rect, Sense, Shape, Stroke, pos2, vec2};
 
 const ROW_HEIGHT: f32 = 26.0;
@@ -53,7 +53,13 @@ pub fn show(ctx: &egui::Context, ui: &mut egui::Ui, app: &mut GitLabLiteApp) {
     ui.add_space(4.0);
 
     let rows: Vec<TreeRow> = match app.root.as_ref() {
-        Some(root) => visible_rows(root, &app.expanded, &app.search, &app.loading_groups),
+        Some(root) => visible_rows(
+            root,
+            &app.expanded,
+            &app.search,
+            &app.loading_groups,
+            &app.refreshing_projects,
+        ),
         None => Vec::new(),
     };
 
@@ -115,6 +121,7 @@ pub fn show(ctx: &egui::Context, ui: &mut egui::Ui, app: &mut GitLabLiteApp) {
 
     // ── Virtualized flat-row tree ──────────────────────────────────
     let mut load_all_key: Option<String> = None;
+    let mut refresh_key: Option<String> = None;
     let selected_key = app.selected_key.clone();
 
     egui::ScrollArea::vertical()
@@ -228,14 +235,41 @@ pub fn show(ctx: &egui::Context, ui: &mut egui::Ui, app: &mut GitLabLiteApp) {
                 // Context menu (always bound to the original tree node key)
                 let row_key = row.key.clone();
                 let is_group = row.node_type == "group";
+                let is_refreshing = if is_group {
+                    row.loading
+                } else {
+                    extract_id(&row_key)
+                        .map(|id| app.refreshing_projects.contains(&id))
+                        .unwrap_or(false)
+                };
                 response.context_menu(|ui| {
-                    let label = tr(lang, Text::LoadAllProjects);
-                    if ui
-                        .add_enabled(is_group, egui::Button::new(label))
-                        .on_disabled_hover_text(tr(lang, Text::OnlyGroupsCanLoad))
+                    if is_group {
+                        if ui
+                            .add_enabled(
+                                !is_refreshing,
+                                egui::Button::new(tr(lang, Text::RefreshGroup)),
+                            )
+                            .clicked()
+                        {
+                            refresh_key = Some(row_key.clone());
+                            ui.close_menu();
+                        }
+                        ui.separator();
+                        if ui
+                            .add(egui::Button::new(tr(lang, Text::LoadAllProjects)))
+                            .clicked()
+                        {
+                            load_all_key = Some(row_key.clone());
+                            ui.close_menu();
+                        }
+                    } else if ui
+                        .add_enabled(
+                            !is_refreshing,
+                            egui::Button::new(tr(lang, Text::RefreshProject)),
+                        )
                         .clicked()
                     {
-                        load_all_key = Some(row_key.clone());
+                        refresh_key = Some(row_key.clone());
                         ui.close_menu();
                     }
                 });
@@ -244,5 +278,8 @@ pub fn show(ctx: &egui::Context, ui: &mut egui::Ui, app: &mut GitLabLiteApp) {
 
     if let Some(key) = load_all_key {
         app.load_all_leaf_projects(ctx, &key);
+    }
+    if let Some(key) = refresh_key {
+        app.refresh_node(ctx, &key);
     }
 }

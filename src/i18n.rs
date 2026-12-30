@@ -38,6 +38,15 @@ define_text! {
     ThemeSystem => ("跟随系统", "System"),
     LanguageLabel => ("语言", "Language"),
     Refresh => ("刷新", "Refresh"),
+    RefreshTooltip => (
+        "清空本地缓存并重新从 GitLab 获取全部数据（已展开的节点会收起）",
+        "Clear the local cache and re-fetch everything from GitLab (expanded nodes collapse)"
+    ),
+    RefreshGroup => ("刷新 Group", "Refresh group"),
+    RefreshProject => ("刷新 Project", "Refresh project"),
+    GroupRefreshed => ("Group 已刷新", "Group refreshed"),
+    ProjectRefreshed => ("Project 已刷新", "Project refreshed"),
+    RefreshedAll => ("全部数据已刷新", "All data refreshed"),
     Disconnect => ("断开连接", "Disconnect"),
     Settings => ("设置", "Settings"),
     SearchPlaceholder => ("搜索 Group / Project...", "Search Group / Project..."),
@@ -129,6 +138,20 @@ pub fn status_loading_leaf(lang: Lang, count: usize) -> String {
     match lang {
         Lang::Zh => format!("正在并行加载 {} 个 Group 的 Project...", count),
         Lang::En => format!("Loading projects for {} groups in parallel...", count),
+    }
+}
+
+pub fn status_refreshing_group(lang: Lang, name: &str) -> String {
+    match lang {
+        Lang::Zh => format!("正在刷新 {} 的 Project...", name),
+        Lang::En => format!("Refreshing projects under {}...", name),
+    }
+}
+
+pub fn status_refreshing_project(lang: Lang, name: &str) -> String {
+    match lang {
+        Lang::Zh => format!("正在刷新 Project {}...", name),
+        Lang::En => format!("Refreshing project {}...", name),
     }
 }
 
